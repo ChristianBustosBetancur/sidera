@@ -4,7 +4,7 @@ Documento para problemas reales, ya investigados, que se dejan deliberadamente s
 
 ## Hydration mismatch en `<html>` (apps/web)
 
-**Estado: abierto. No resuelto. No aplicado ningún parche.**
+**Estado: hallazgo histórico sin corrección registrada. Reproducción actual pendiente.**
 
 **Origen**: observado manualmente por el humano tras TASK-005.1 (primera vista curricular). Investigado en TASK-005.1.1, que terminó en `STOPPED` (`repair-budget-exhausted`) sin fix, por decisión explícita de no aplicar una corrección especulativa.
 
@@ -43,8 +43,8 @@ El servidor produce exactamente `<html lang="es">` (verificado también por curl
 
 ### Por qué se deja abierto en vez de forzar un fix
 
-- Ni el Controller (Claude) ni Codex tienen acceso a un navegador real o headless en este entorno (`chromium-cli`, Playwright y Puppeteer no están instalados; sin red para instalarlos).
-- El sandbox de Codex (`workspace-write`) no puede siquiera abrir un puerto local (`listen EPERM`) — ni pudo ejecutar su propio smoke test de verificación.
+- Durante TASK-005.1.1, ni el Controller (Claude) ni Codex tienen acceso a un navegador real o headless en este entorno (`chromium-cli`, Playwright y Puppeteer no están instalados; sin red para instalarlos).
+- En aquel entorno, el sandbox de Codex (`workspace-write`) no puede siquiera abrir un puerto local (`listen EPERM`) — ni pudo ejecutar su propio smoke test de verificación.
 - Un hydration mismatch solo lo reporta React en tiempo de ejecución, en un DOM real; no es observable por análisis estático ni por `curl`.
 - Aplicar `suppressHydrationWarning` sin una causa raíz confirmada ocultaría el síntoma sin entender el problema, y está explícitamente prohibido como parche especulativo.
 
@@ -54,4 +54,12 @@ La vía más directa: reproducir en un navegador real con DevTools abierto, capt
 
 ### Impacto conocido
 
-No se ha observado ningún efecto funcional visible más allá del warning en consola — la vista de TASK-005.1 funciona correctamente (contenido, interacción, estado, progreso). Se trata como cosmético/de consola hasta que se demuestre lo contrario.
+Durante la investigación no se observó ningún efecto funcional visible más allá del warning en consola — la vista de TASK-005.1 funciona correctamente (contenido, interacción, estado, progreso). Se trata como cosmético/de consola hasta que se demuestre lo contrario.
+
+## Candidato a limpieza
+
+La búsqueda de referencias no encontró consumidores de
+[`TrajectoryChangeDialog`](../apps/web/lib/trajectory-change-dialog.tsx) en la
+aplicación. El proveedor usa los diálogos académicos actuales. Su hoja de estilos
+sigue compartida y el helper de impactos tiene cobertura en pruebas. Cualquier
+retirada requiere una tarea de limpieza autorizada.

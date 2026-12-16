@@ -1,5 +1,10 @@
 # Matemáticas: auditoría de fuente y de integración
 
+> La transcripción inicial se conserva como evidencia histórica. La
+> verificación individual de créditos de 26 optativas sigue pendiente. Los
+> valores del snapshot se mantienen como están durante esa verificación. Para
+> el comportamiento vigente de Libre Elección, consulta [Dominio](../DOMAIN.md).
+
 Estado: catálogo, integración multiprograma y Doble Titulación implementados y validados para revisión en rama.
 Fecha de consulta: 2026-11-20.
 

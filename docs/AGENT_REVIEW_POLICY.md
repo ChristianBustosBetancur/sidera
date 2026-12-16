@@ -1,5 +1,7 @@
 # AGENT_REVIEW_POLICY.md — Selección de reviewers por TASK
 
+Este documento aplica al runner formal de TASK. Para el flujo manual, sigue [AGENTS.md](../AGENTS.md).
+
 Política versionada que determina **qué reviewers requiere cada TASK**. El Controller (Claude) la aplica al redactar la TASK y registra el resultado **explícitamente** en el propio documento de la TASK. El runner no infiere reviewers dinámicamente: lee lo que la TASK declara.
 
 ## Reviewers disponibles

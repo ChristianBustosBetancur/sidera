@@ -1,5 +1,7 @@
 # Matemáticas y Doble Titulación: informe de revisión
 
+> Informe histórico del PR #16. Para el comportamiento posterior, consulta [Dominio](../DOMAIN.md) y [Estado](../STATUS.md).
+
 ## Alcance y fuente
 
 Se continúa en `feat/mathematics-program`, desde `origin/main`

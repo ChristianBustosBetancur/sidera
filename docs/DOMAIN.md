@@ -74,9 +74,16 @@ Los estados disponible y bloqueada no participan: son derivados y se recalculan 
 
 Avance que resultaría si el estudiante aprobara todo lo que tiene en curso. Es una proyección explícita y separada del progreso satisfecho; nunca lo sustituye.
 
+## Doble Titulación y Libre Elección
+
+- Doble Titulación es seguimiento personal. La carrera de origen y el plan simulado conservan sus propios requisitos y créditos. Solo se comparten identidades verificadas. El requisito externo 3007744 cuenta como cumplimiento, sin créditos en Matemáticas.
+- Con el vínculo activo, una matrícula compartida En curso se conserva en el plan simulado durante la reconciliación. Si resulta inelegible, se advierte. Los correquisitos concurrentes se evalúan sobre la trayectoria que conserva esa matrícula. Tras desactivar, se mantienen las marcas existentes y las ediciones posteriores usan la reconciliación ordinaria.
+- Cada agrupación reserva cupo para las obligatorias. Los excedentes optativos y los créditos declarados manualmente alimentan la estimación de Libre Elección del plan, hasta su límite. Los registros manuales son propios del plan, no se sincronizan y no sirven para desbloquear requisitos del catálogo. En curso solo contribuye a la proyección.
+- El avance general incorpora esa estimación. Los [límites normativos y fuentes pendientes](curriculum-sources/doble-titulacion-y-libre-eleccion.md) definen qué se puede afirmar sobre reconocimiento oficial.
+
 ## Snapshot
 
-Representación inmutable y autocontenida de una versión de plan publicada, generada para ser consumida por el cliente (ver `packages/curriculum-snapshot`).
+Representación autocontenida de una versión de plan para el cliente. Conserva el estado de la versión, incluido Borrador. La inmutabilidad de una versión publicada se rige por [Arquitectura](ARCHITECTURE.md).
 
 ## Nota
 
