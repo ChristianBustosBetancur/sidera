@@ -12,3 +12,4 @@
 - Datos académicos mantiene snapshots y trazabilidad de fuentes. Revisión contrasta el diff con el alcance, las pruebas y las fuentes pertinentes.
 - Asigna archivos y responsabilidades antes de trabajar en paralelo. Usa ramas separadas para tareas distintas y worktrees si conviene. Evita editar los mismos archivos simultáneamente. Cada regla debe tener un dueño y una fuente de verdad.
 - Usa stage explícito y revisa el diff preparado. Sigue los límites de [seguridad y Git](docs/AGENT_SECURITY.md).
+- Un push o PR autorizado incluye los Preview automáticos de Vercel, sin autorización adicional. «Sin deploy» restringe los despliegues manuales y las publicaciones en producción. Consulta [Despliegues](docs/DEPLOYMENT.md) para verificar el estado del Preview.

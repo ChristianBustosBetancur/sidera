@@ -5,7 +5,7 @@
 - No usar credenciales de producción en agentes, bajo ninguna circunstancia.
 - No guardar secretos (API keys, tokens, contraseñas, connection strings) en el repositorio, ni en código ni en archivos de configuración versionados.
 - No ejecutar acciones destructivas automáticas (borrado de datos, drop de tablas, force push, etc.) sin aprobación humana explícita.
-- No desplegar automáticamente a ningún entorno.
+- Los despliegues manuales y las publicaciones en producción requieren aprobación humana explícita. Los Preview automáticos siguen la regla de [AGENTS.md](../AGENTS.md).
 
 ## Principios
 
