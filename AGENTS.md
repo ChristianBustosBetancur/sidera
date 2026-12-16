@@ -1,44 +1,14 @@
-# AGENTS.md — Instrucciones para Codex en Sidera
+# AGENTS.md — Trabajo en Sidera
 
-Codex actúa en este repositorio como responsable de: backend, modelo de datos, lógica de dominio, algoritmos de grafos, validaciones, importadores, APIs, base de datos y pruebas.
+1. Consulta [STATUS](docs/STATUS.md), `git status --short`, la rama y el último commit. Para retomar, contrasta el estado con Git y el PR. La tarea solicitada define el alcance. Si existe una TASK activa, lee su pliego en [docs/tasks](docs/tasks/).
+2. Lee solo lo necesario. Usa [Arquitectura](docs/ARCHITECTURE.md) para módulos, [Dominio](docs/DOMAIN.md) para reglas académicas, [Producto](docs/PRODUCT.md) para alcance, [Rendimiento](docs/PERFORMANCE.md) para UI y [Seguridad](docs/AGENT_SECURITY.md) antes de operaciones restringidas.
+3. Busca implementaciones y contratos existentes. Reutilízalos y evita abstracciones, archivos, dependencias y refactors innecesarios. Mantén el cambio en el alcance autorizado. Consulta al propietario si una decisión académica, arquitectónica o de seguridad importante sigue abierta.
+4. Ejecuta comprobaciones específicas al desarrollar. Antes de cerrar, ejecuta las validaciones correspondientes y `git diff --check`. Para cambios funcionales, el conjunto de CI es lint, typecheck, test y build. Conserva las comprobaciones pertinentes de accesibilidad, seguridad y rendimiento. Evita repetir análisis o pruebas sin motivo.
+5. Revisa el diff antes de integrar y aplica la [política del runner](docs/AGENT_REVIEW_POLICY.md) cuando uses una TASK formal. Actualiza STATUS si cambian el progreso, un bloqueo, una decisión o el próximo paso. Entrega un resumen breve y termina la tarea.
 
-## Lectura obligatoria antes de trabajar
+## Responsabilidades y trabajo en paralelo
 
-- `docs/ARCHITECTURE.md`
-- `docs/DOMAIN.md`
-- `docs/AGENT_SECURITY.md`
-- El archivo `docs/tasks/TASK-XXX.md` de la tarea activa
-
-No leas más contexto del necesario para la tarea activa.
-
-## Reglas de alcance
-
-- Implementa exclusivamente lo definido en "Alcance permitido" de la tarea activa. Ignora todo lo listado en "Fuera de alcance".
-- No modifiques `apps/web` ni `apps/admin` (frontend) salvo indicación explícita en la tarea.
-- No hagas refactors, renombrados ni limpiezas no solicitadas, aunque el código lo sugiera.
-- Si una tarea es ambigua o requiere una decisión arquitectónica no cubierta en `docs/`, pregunta antes de asumir.
-
-## Pruebas y contratos
-
-- Toda lógica de dominio (`packages/curriculum-*`) debe ser independiente de React/Next.js y utilizable desde frontend, backend, importadores y pruebas sin duplicación (ver `docs/ARCHITECTURE.md`).
-- Los contratos de datos se validan con esquemas explícitos (`curriculum-schema`), no con suposiciones implícitas de forma.
-- Toda funcionalidad nueva en `packages/curriculum-*` requiere pruebas (Vitest) dentro del mismo alcance de la tarea.
-
-## Seguridad
-
-- No uses credenciales de producción.
-- No guardes secretos en el repositorio.
-- No ejecutes migraciones ni acciones destructivas sobre datos sin aprobación humana explícita.
-- Ver `docs/AGENT_SECURITY.md` para el resto de reglas.
-
-## Restricción de entorno
-
-El único directorio autorizado para este proyecto será `D:\Dev\sidera`.
-
-No leas, listes, escribas, modifiques, elimines ni ejecutes nada fuera de ese directorio. En particular, no accedas por iniciativa propia a `C:\Users\...`, otras carpetas de `D:\`, Desktop, Documents, Downloads, otros repositorios, credenciales del sistema, ni secretos o archivos `.env` reales.
-
-Si una tarea parece requerir acceso fuera del directorio autorizado: detente, explica la necesidad, solicita aprobación humana explícita y no continúes sin ella.
-
-## Regla de finalización
-
-Al terminar una tarea: entrega el resumen pedido por la tarea (archivos creados/modificados, comandos ejecutados, decisiones que requieren aprobación humana) y **detente**. No inicies la siguiente tarea automáticamente.
+- Frontend se ocupa de vistas e interacción en `apps/`. El motor y los contratos viven en `packages/curriculum-*`, sin depender de React o Next.js. Valida contratos en curriculum-schema y cubre cambios de dominio con Vitest.
+- Datos académicos mantiene snapshots y trazabilidad de fuentes. Revisión contrasta el diff con el alcance, las pruebas y las fuentes pertinentes.
+- Asigna archivos y responsabilidades antes de trabajar en paralelo. Usa ramas separadas para tareas distintas y worktrees si conviene. Evita editar los mismos archivos simultáneamente. Cada regla debe tener un dueño y una fuente de verdad.
+- Usa stage explícito y revisa el diff preparado. Sigue los límites de [seguridad y Git](docs/AGENT_SECURITY.md).

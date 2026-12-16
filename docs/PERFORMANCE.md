@@ -6,7 +6,7 @@ Samsung J6 Prime (o equivalente: gama baja, RAM limitada, GPU débil) es el crit
 
 ## Modo rendimiento
 
-Debe existir un modo pensado explícitamente para hardware limitado, que desactive o simplifique efectos visuales costosos manteniendo la funcionalidad académica completa.
+Un modo específico para hardware limitado sigue pendiente. Vista completa es un modo de presentación existente.
 
 ## Reglas
 
@@ -24,8 +24,8 @@ Estas son decisiones tomadas, no mediciones. Los presupuestos medibles siguen pe
 - Los filtros de Trayectoria Curricular no eliminan nodos del DOM ni recalculan el layout del plan: solo cambian la presentación, de modo que filtrar no dispara un reflujo de la estructura.
 - Los destinos directos de las materias encontradas se derivan recorriendo una sola vez las relaciones ya existentes, sin recorridos transitivos.
 - La búsqueda y su lista de sugerencias se resuelven localmente sobre el plan cargado, sin librería externa ni peticiones de red.
-- El desplazamiento táctil conserva el comportamiento nativo; el arrastre del lienzo solo se captura con puntero fino.
-- Se evitan las animaciones continuas: los cambios de estado visual se aplican de forma inmediata en lugar de interpolarse.
+- La página conserva el desplazamiento nativo fuera de la cámara. La región del grafo gestiona panorámica y pinch propios. Reutiliza [GraphViewport](../apps/web/lib/graph-viewport.tsx). Durante el gesto, la cámara aplica transformaciones al lienzo sin recalcular el layout curricular.
+- Las barras de Plan comparten transiciones de ancho y un efecto de gradiente. Sus estilos desactivan movimiento con prefers-reduced-motion. Evita añadir efectos continuos sin comprobar su coste en el dispositivo de referencia.
 
 ## Pendiente futuro
 

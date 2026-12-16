@@ -33,7 +33,7 @@ Los nombres visibles y los nombres técnicos no coinciden, y no es necesario que
 
 - Consume el mismo estado de trayectoria que las vistas, mediante el proveedor compartido.
 - Reutiliza los helpers de progreso existentes en lugar de recalcular reglas curriculares, de modo que no introduce una segunda fuente de verdad.
-- Mantiene separados los créditos aprobados de los que están en curso: el porcentaje y la barra representan únicamente lo aprobado.
+- Mantiene separado el avance aprobado o estimado de su proyección En curso. La barra superior representa el avance general sin el segmento proyectado.
 - Es `sticky`, no `fixed`: permanece dentro del flujo del documento, del que dependen las medidas de viewport y el desplazamiento programático que usa Trayectoria Curricular.
 
 ### Trayectoria Curricular
@@ -54,7 +54,7 @@ No propaga por las aristas del grafo, y es una decisión deliberada: las aristas
 
 Como es pura, el mismo cálculo sirve para anticipar el impacto de un cambio antes de aplicarlo.
 
-El proveedor de trayectoria es el único coordinador en la capa de React y sigue siempre la misma secuencia: previsualizar, confirmar si hace falta, aplicar. Cuando un cambio no retira ninguna materia en curso se aplica de inmediato; cuando retira alguna, la reconciliación previsualizada queda en espera y se aplica **tal cual** al confirmar, sin recalcularse, de modo que el resultado coincide con el que se mostró.
+El proveedor de trayectoria es el único coordinador en la capa de React y sigue siempre la misma secuencia: previsualizar, confirmar si hace falta, aplicar. Si la política vigente exige confirmar, se aplica **tal cual** la instantánea mostrada al confirmar. El proveedor concentra esa política para las tres vistas.
 
 El diálogo de confirmación lo renderiza el propio proveedor, no cada vista. Las tres superficies que permiten marcar materias comparten así una única política sin implementar nada, y ninguna contiene lógica académica: se limitan a consumir lo que el motor ya calculó.
 
@@ -68,23 +68,25 @@ partir de una única implementación; el grafo y sus layouts se precalculan, sin
 intervenir en pan o zoom. El orden de agrupaciones es configuración visual del
 programa y no determina niveles topológicos.
 
-La persistencia local de formato 2 separa marcas por versión de plan, programa
-activo y hechos compartidos. La primera carga importa las marcas válidas del
-formato 1 de Computación sin modificar su clave. Un formato 2 desconocido o
-dañado no se sobrescribe; la UI informa que la sesión no puede persistirse.
+Los [snapshots](../packages/curriculum-snapshot/src/data/) son la fuente de los
+catálogos cargados. El [registro web](../apps/web/lib/programs.ts) los adapta y
+declara correspondencias verificadas. La procedencia está en las
+[fuentes curriculares](curriculum-sources/).
 
-`multi-program.ts`, en el engine, coordina previsualizaciones puras entre planes
-e invoca la reconciliación existente para cada uno. Las marcas explícitas «Sin
-marcar» se distinguen de la ausencia de registro. Activar Doble Titulación y
-editar una identidad compartida requieren confirmar la instantánea mostrada;
-los conflictos deben resolverse antes. Las invalidaciones locales no escriben
-sobre los hechos compartidos ni retiran aprobadas. Desactivar solo separa el
-seguimiento futuro y conserva las últimas trayectorias reflejadas.
+El [proveedor](../apps/web/lib/trajectory.tsx) usa el
+[coordinador puro](../packages/curriculum-engine/src/multi-program.ts) para
+previsualizar y resolver conflictos al activar Doble Titulación. «Sin marcar»
+cuenta como ausencia de registro al comparar marcas. Los cambios compartidos
+simples se reflejan directamente. La preferencia del estudiante controla si
+se confirma un cambio con consecuencias mientras el vínculo esté activo.
+Las reglas académicas de ambos planes se detallan en [Dominio](DOMAIN.md).
 
-Un requisito `EXTERNAL_COURSE_COMPLETED` identifica un curso institucional por
-`CourseId`, declarado en el contexto externo y registrado como aprobado por el
-estudiante. No incorpora un `VersionCourse` ni créditos en el plan que lo exige.
-Las referencias externas desconocidas siguen generando diagnósticos.
+El [contrato de persistencia](../packages/curriculum-schema/src/academic-records.ts)
+y su [adaptador local](../apps/web/lib/academic-storage.ts) guardan marcas y
+registros manuales por versión de plan, además del programa activo y los hechos
+compartidos. La migración importa las marcas válidas del formato 1 de Computación
+y conserva su clave. La UI informa si no es posible guardar. Plan y la barra
+de contexto comparten [el cálculo general con Libre Elección](../apps/web/lib/plan-progress.ts).
 
 - Los datos curriculares nunca se escriben directamente dentro de componentes visuales.
 - La lógica curricular (prerrequisitos, desbloqueos, progreso) es independiente de React, Next.js y de la interfaz, y se ejecuta localmente en el dispositivo.
@@ -98,7 +100,7 @@ Las referencias externas desconocidas siguen generando diagnósticos.
 - Corregir una versión publicada produce una nueva versión; no se edita in-place.
 - Toda modificación curricular requiere validación y aprobación humana antes de publicarse.
 - La información oficial, propuesta, archivada y comunitaria se mantiene claramente separada en todo momento.
-- El cliente consume snapshots publicados, no el estado editable en vivo.
+- El cliente consume snapshots versionados del repositorio. Los dos actuales conservan el estado Borrador. Un despliegue de la aplicación no equivale a publicar una versión curricular.
 
 ## Notas
 

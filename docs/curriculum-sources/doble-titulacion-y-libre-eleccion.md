@@ -67,8 +67,10 @@ Revisado y anotado, para que se vigile en futuras iteraciones:
 
 ## Fuera de alcance deliberado
 
-Sidera no modela materias de Libre Elección, no registra externas, no hace
-equivalencias entre códigos distintos y no representa trámites administrativos.
+Sidera admite registros manuales de Libre Elección por plan, separados del catálogo, y evaluación de requisitos externos explícitos. Estos registros y las estimaciones no son validación contra un catálogo oficial. No se establecen equivalencias entre códigos distintos ni se representan trámites administrativos.
 Si en el futuro se incorpora el dictamen de un comité asesor, deberá entrar como
 un dato propio y distinguible de esta estimación, nunca sustituyéndola en
 silencio.
+
+
+Véase [Dominio](../DOMAIN.md) para el comportamiento implementado.
