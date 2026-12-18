@@ -1,12 +1,15 @@
 import type { CourseId } from "@sidera/curriculum-domain";
-import { unalCs2024Official, unalMathematics2020 } from "@sidera/curriculum-snapshot";
+import { unalCs2024Official, unalCs2026, unalMathematics2020 } from "@sidera/curriculum-snapshot";
 import { createCurriculumData } from "./curriculum-data";
 import { orderMathematicsGroupings } from "./program-presentation";
 
 export const programs = [
-  { id: "computing", label: "Ciencias de la Computación", ...createCurriculumData(unalCs2024Official) },
+  { id: "computing", label: "Ciencias de la Computación", ...createCurriculumData(unalCs2026) },
   { id: "mathematics", label: "Matemáticas", ...createCurriculumData({ ...unalMathematics2020, groupings: orderMathematicsGroupings(unalMathematics2020.groupings) }) },
 ];
+export const historicalComputing = { id: "computing", label: programs[0]!.label, ...createCurriculumData(unalCs2024Official) };
+export const historicalPrograms = [historicalComputing, programs[1]!];
+export const historicalModels = historicalPrograms.map(program => ({ id: program.id, context: program.evaluationContext }));
 export type AcademicProgramData = typeof programs[number];
 export const programModels = programs.map(program => ({ id: program.id, context: program.evaluationContext }));
 

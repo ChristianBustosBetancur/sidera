@@ -33,7 +33,7 @@ const componentIds = {
   freeChoice: "unal-cs-2024-free-choice" as ComponentId,
 };
 
-const groupingIds = {
+export const groupingIds = {
   mathematics: "unal-cs-2024-mathematics" as GroupingId,
   programming: "unal-cs-2024-programming" as GroupingId,
   naturalSciences: "unal-cs-2024-natural-sciences-statistics" as GroupingId,
@@ -87,7 +87,7 @@ export const groupings: Grouping[] = [
   { id: groupingIds.degreeWork, componentId: componentIds.disciplinary, name: "Trabajo de Grado", requiredCredits: 8 },
 ];
 
-type CourseDefinition = {
+export type CourseDefinition = {
   code: string;
   name: string;
   credits: number;
@@ -98,7 +98,7 @@ type CourseDefinition = {
   requirements?: RequirementExpression;
 };
 
-const definitions: CourseDefinition[] = [
+export const definitions: CourseDefinition[] = [
   { code: "1000004-M", name: "Cálculo diferencial", credits: 4, mandatory: true, groupingId: groupingIds.mathematics },
   { code: "1000005-M", name: "Cálculo integral", credits: 4, mandatory: true, groupingId: groupingIds.mathematics, prerequisites: ["1000004-M"] },
   { code: "1000006-M", name: "Cálculo en varias variables", credits: 4, mandatory: true, groupingId: groupingIds.mathematics, prerequisites: ["1000005-M"] },
@@ -168,46 +168,51 @@ const definitions: CourseDefinition[] = [
   { code: "3010664", name: "Trabajo de grado", credits: 8, mandatory: true, groupingId: groupingIds.degreeWork, requirements: { type: "MIN_COMPONENT_CREDITS", componentId: componentIds.disciplinary, credits: 34 } },
 ];
 
-const versionCourseId = (code: string): VersionCourseId =>
-  `unal-cs-2024:${code}` as VersionCourseId;
+export function buildCourseRows(definitions: CourseDefinition[], planVersionId: PlanVersionId, prefix: string) {
+  const versionCourseId = (code: string): VersionCourseId =>
+    `${prefix}:${code}` as VersionCourseId;
 
-const requirementFor = (definition: CourseDefinition): RequirementExpression | undefined => {
-  if (definition.requirements !== undefined) return definition.requirements;
+  const requirementFor = (definition: CourseDefinition): RequirementExpression | undefined => {
+    if (definition.requirements !== undefined) return definition.requirements;
 
-  const children: RequirementExpression[] = [
-    ...(definition.prerequisites ?? []).map((code) => ({
-      type: "COURSE_COMPLETED" as const,
-      versionCourseId: versionCourseId(code),
-    })),
-    ...(definition.corequisites ?? []).map((code) => ({
-      type: "COURSE_COMPLETED_OR_CONCURRENT" as const,
-      versionCourseId: versionCourseId(code),
-    })),
-  ];
+    const children: RequirementExpression[] = [
+      ...(definition.prerequisites ?? []).map((code) => ({
+        type: "COURSE_COMPLETED" as const,
+        versionCourseId: versionCourseId(code),
+      })),
+      ...(definition.corequisites ?? []).map((code) => ({
+        type: "COURSE_COMPLETED_OR_CONCURRENT" as const,
+        versionCourseId: versionCourseId(code),
+      })),
+    ];
 
-  if (children.length === 0) return undefined;
-  return children.length === 1 ? children[0]! : { type: "ALL", children };
-};
-
-export const courses: Course[] = definitions.map(({ code, name }) => ({
-  id: `unal:${code}` as CourseId,
-  universityId,
-  name,
-}));
-
-export const versionCourses: VersionCourse[] = definitions.map((definition) => {
-  const requirements = requirementFor(definition);
-  return {
-    id: versionCourseId(definition.code),
-    planVersionId,
-    courseId: `unal:${definition.code}` as CourseId,
-    groupingId: definition.groupingId,
-    academicCode: definition.code,
-    credits: definition.credits,
-    mandatory: definition.mandatory,
-    ...(requirements === undefined ? {} : { requirements }),
+    if (children.length === 0) return undefined;
+    return children.length === 1 ? children[0]! : { type: "ALL", children };
   };
-});
+
+  const courses: Course[] = definitions.map(({ code, name }) => ({
+    id: `unal:${code}` as CourseId,
+    universityId,
+    name,
+  }));
+
+  const versionCourses: VersionCourse[] = definitions.map((definition) => {
+    const requirements = requirementFor(definition);
+    return {
+      id: versionCourseId(definition.code),
+      planVersionId,
+      courseId: `unal:${definition.code}` as CourseId,
+      groupingId: definition.groupingId,
+      academicCode: definition.code,
+      credits: definition.credits,
+      mandatory: definition.mandatory,
+      ...(requirements === undefined ? {} : { requirements }),
+    };
+  });
+  return { courses, versionCourses };
+}
+
+export const { courses, versionCourses } = buildCourseRows(definitions, planVersionId, "unal-cs-2024");
 
 export const unalCs2024Official = {
   university,

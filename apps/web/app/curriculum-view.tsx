@@ -16,7 +16,7 @@ import {
   type GroupingCreditProgress,
   type StudentTrajectory,
 } from "@sidera/curriculum-engine";
-import { programs, type AcademicProgramData } from "../lib/programs";
+import { historicalComputing, programs, type AcademicProgramData } from "../lib/programs";
 import { useId, useMemo, useState } from "react";
 import { draftOf, emptyDraft, validateDraft, type FreeChoiceDraft } from "../lib/free-choice-entries";
 import {
@@ -183,7 +183,7 @@ function CourseCard({
         <span
           className={`${styles.kindBadge} ${versionCourse.mandatory ? styles.mandatory : styles.elective}`}
         >
-          {versionCourse.mandatory ? "Obligatoria" : "Electiva"}
+          {data.groupingsById.get(versionCourse.groupingId)?.completionRequirement ? "Modalidad de grado · elegir una" : versionCourse.mandatory ? "Obligatoria" : "Electiva"}
         </span>
       </div>
       <h4>{course?.name ?? "Materia sin nombre"}</h4>
@@ -661,9 +661,9 @@ function ProgramCurriculumView() {
 return ProgramCurriculumView;
 }
 
-const views = new Map(programs.map(program => [program.id, createCurriculumView(program)]));
+const views = new Map([...programs, historicalComputing].map(program => [program.snapshot.planVersion.id, createCurriculumView(program)]));
 export function CurriculumView() {
   const { program } = useTrajectory();
-  const View = views.get(program.id)!;
+  const View = views.get(program.snapshot.planVersion.id)!;
   return <View />;
 }

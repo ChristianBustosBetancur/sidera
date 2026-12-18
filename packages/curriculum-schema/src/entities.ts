@@ -19,7 +19,7 @@ import {
   universityIdSchema,
   versionCourseIdSchema,
 } from "./identifiers.js";
-import { requirementExpressionSchema } from "./requirements.js";
+import { courseCompletedRequirementSchema, requirementExpressionSchema } from "./requirements.js";
 
 const nameSchema = z.string().min(1);
 
@@ -66,6 +66,7 @@ export const componentSchema: z.ZodType<Component> = z.strictObject({
 });
 
 export const groupingSchema: z.ZodType<Grouping> = z.strictObject({
+  completionRequirement: z.strictObject({ type: z.literal("ANY"), children: z.array(courseCompletedRequirementSchema).min(2) }).optional(),
   id: groupingIdSchema,
   componentId: componentIdSchema,
   name: nameSchema,

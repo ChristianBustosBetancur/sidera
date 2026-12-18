@@ -10,6 +10,8 @@ import type {
   UnresolvedReferenceDiagnostic,
 } from "./types.js";
 
+import { evaluateRequirementExpression } from "./evaluation.js";
+
 export function calculateSatisfiedPlanProgress(
   context: CurriculumEvaluationContext,
   trajectory: StudentTrajectory,
@@ -63,6 +65,14 @@ export function calculateSatisfiedPlanProgress(
   }
 
   const groupingProgress = new Map(context.groupings.map((grouping) => {
+    if (grouping.completionRequirement) {
+      const fulfilled = (ids: Set<VersionCourseId>) => evaluateRequirementExpression(
+        grouping.completionRequirement!, context, { completedVersionCourseIds: [...ids], inProgressVersionCourseIds: [] },
+      ).satisfied ? grouping.requiredCredits : 0;
+      const satisfiedCredits = fulfilled(completedIds);
+      return [grouping.id, { groupingId: grouping.id, requiredCredits: grouping.requiredCredits,
+        rawCredits: satisfiedCredits, satisfiedCredits, excessCredits: 0, projectedSatisfiedCredits: fulfilled(projectedIds) }] as const;
+    }
     const courses = context.versionCourses.filter((course) => course.groupingId === grouping.id);
     const mandatoryCredits = sum(courses.filter((course) => course.mandatory), (course) => course.credits);
     const electiveCapacity = Math.max(grouping.requiredCredits - mandatoryCredits, 0);
@@ -175,11 +185,16 @@ export function calculatePlanProgress(
   const completedVersionCourseIds = new Set(trajectory.completedVersionCourseIds);
   const contextVersionCourseIds = new Set<VersionCourseId>();
   let completedCredits = 0;
+  const fulfilledAlternatives = new Set<string>();
+  const alternatives = new Map(context.groupings.filter(group => group.completionRequirement).map(group => [group.id, group]));
 
   for (const versionCourse of context.versionCourses) {
     contextVersionCourseIds.add(versionCourse.id);
     if (completedVersionCourseIds.has(versionCourse.id)) {
-      completedCredits += versionCourse.credits;
+      const group = alternatives.get(versionCourse.groupingId);
+      if (group && fulfilledAlternatives.has(group.id)) continue;
+      if (group) fulfilledAlternatives.add(group.id);
+      completedCredits += group?.requiredCredits ?? versionCourse.credits;
     }
   }
 

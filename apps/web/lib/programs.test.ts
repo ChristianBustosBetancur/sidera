@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unalCs2024Official, unalMathematics2020 } from "@sidera/curriculum-snapshot";
+import { unalCs2026, unalMathematics2020 } from "@sidera/curriculum-snapshot";
 import { deactivateDual, previewAcademicMark, previewDualActivation, type AcademicRecords } from "@sidera/curriculum-engine";
 import { emptyAcademicRecords } from "./academic-storage";
 import { programs, programModels, verifiedShared } from "./programs";
@@ -7,7 +7,7 @@ import { buildCurriculumGraph } from "./curriculum-graph";
 
 describe("program registry and visual metadata", () => {
   it("preserves Computing and orders Mathematics groupings without changing academic data or graph levels", () => {
-    expect(programs[0]!.snapshot).toBe(unalCs2024Official);
+    expect(programs[0]!.snapshot).toBe(unalCs2026);
     const math = programs[1]!.snapshot;
     expect(math.groupings.map(group => group.name)).toEqual(["Matemática", "Fundamentación en Física", "Geometría Básica", "Análisis y Topología", "Álgebra y Lógica", "Matemática Aplicada", "Electivas Disciplinares", "Trabajo de Grado"]);
     expect(math.versionCourses).toBe(unalMathematics2020.versionCourses);

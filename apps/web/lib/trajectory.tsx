@@ -2,15 +2,17 @@
 
 import type { CourseId, VersionCourseId } from "@sidera/curriculum-domain";
 import { deriveVersionCourseState, programRecord, recordTrajectory, recordContext, previewAcademicMark, previewDualActivation, deactivateDual, type AcademicRecords, type AcademicPreview, type FreeChoiceEntry, type SharedConflict, type CurriculumEvaluationContext, type DerivedCourseState, type StudentTrajectory, type TrajectoryReconciliation } from "@sidera/curriculum-engine";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { programs, programModels, verifiedShared, type AcademicProgramData } from "./programs";
-import { emptyAcademicRecords, loadAcademicRecords, saveAcademicRecords } from "./academic-storage";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { programs as currentPrograms, programModels as currentModels, historicalPrograms, historicalModels, verifiedShared, type AcademicProgramData } from "./programs";
+import { ACADEMIC_STORAGE_KEY, emptyAcademicRecords, loadAcademicRecords, saveAcademicRecords } from "./academic-storage";
 import { AcademicChangeDialog } from "./academic-change-dialog";
 import { DualDeactivationDialog } from "./dual-deactivation-dialog";
 import { defaultSyncPreferences, loadSyncPreferences, saveSyncPreferences } from "./sync-preferences";
 import { requirementShortfall, syncNoticeText } from "./sync-notice";
-import { markSharedRepairDone, repairNoticeText, repairSharedFacts, sharedRepairDone } from "./shared-fact-repair";
+import { markSharedRepairDone, repairNoticeText, sharedRepairDone } from "./shared-fact-repair";
 import { freeChoiceEntriesOf, withFreeChoiceEntry, withoutFreeChoiceEntry } from "./free-choice-entries";
+import { needsComputingTransition, repairLegacySharedFacts } from "./computing-transition";
+import { ComputingTransitionDialog } from "./computing-transition-dialog";
 import noticeStyles from "./sync-notice.module.css";
 
 export type Mark = "UNMARKED" | "IN_PROGRESS" | "COMPLETED";
@@ -42,6 +44,13 @@ const TrajectoryContext = createContext<TrajectoryContextValue | undefined>(unde
 
 export function TrajectoryProvider({ children }: { children: ReactNode }) {
   const [records, setRecords] = useState(emptyAcademicRecords);
+  const transitioning = needsComputingTransition(records);
+  const programs = transitioning ? historicalPrograms : currentPrograms;
+  const programModels = transitioning ? historicalModels : currentModels;
+  const [transitionOpen, setTransitionOpen] = useState(false);
+  const closeTransition = useCallback(() => setTransitionOpen(false), []);
+  const lastSaved = useRef<AcademicRecords | null>(null);
+  const baseline = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
   const [writable, setWritable] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -58,9 +67,11 @@ export function TrajectoryProvider({ children }: { children: ReactNode }) {
        nada que restaurar. Hacerlo así la vuelve inmune a que el efecto se
        ejecute dos veces y a que un guardado falle. La clave propia no decide
        si se repara, sino si se anuncia: el aviso se da una sola vez. */
-    const repair = repairSharedFacts(loaded.records, programModels);
+    baseline.current = loaded.baseline;
+    lastSaved.current = loaded.records;
+    const repair = repairLegacySharedFacts(loaded.records);
     if (repair.restored.length > 0 && !sharedRepairDone()) {
-      const text = repairNoticeText(repair.restored, id => programs.find(entry => entry.id === id)?.label ?? id);
+      const text = repairNoticeText(repair.restored, id => currentPrograms.find(entry => entry.id === id)?.label ?? id);
       if (text) setNotice({ text, id: Date.now() });
     }
     setRecords(repair.records);
@@ -75,14 +86,27 @@ export function TrajectoryProvider({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => setNotice(null), 7000);
     return () => clearTimeout(timer);
   }, [notice]);
+  const persist = useCallback(async (next: AcademicRecords) => {
+    const write = () => {
+      try {
+        if (baseline.current !== localStorage.getItem(ACADEMIC_STORAGE_KEY) || !saveAcademicRecords(next)) return false;
+        baseline.current = localStorage.getItem(ACADEMIC_STORAGE_KEY);
+        lastSaved.current = next;
+        return true;
+      } catch { return false; }
+    };
+    try { return navigator.locks ? await navigator.locks.request(ACADEMIC_STORAGE_KEY, write) : write(); }
+    catch { return false; }
+  }, []);
   useEffect(() => {
-    if (!ready || !writable) return;
-    const saved = saveAcademicRecords(records);
-    setStorageError(!saved);
-    // La reparación se da por hecha cuando el estado reparado está guardado,
-    // no antes: si el guardado falla, el próximo arranque vuelve a intentarlo.
-    if (saved) markSharedRepairDone();
-  }, [records, ready, writable]);
+    if (!ready || !writable || lastSaved.current === records) return;
+    void persist(records).then(saved => {
+      setStorageError(!saved);
+      // La reparación se da por hecha cuando el estado reparado está guardado,
+      // no antes: si el guardado falla, el próximo arranque vuelve a intentarlo.
+      if (saved) markSharedRepairDone();
+    });
+  }, [records, ready, writable, persist]);
   const program = programs.find(program => program.id === records.activeProgram) ?? programs[0]!;
   const record = programRecord(records, { id: program.id, context: program.evaluationContext });
   const trajectory = useMemo(() => recordTrajectory(record, program.evaluationContext), [record, program]);
@@ -200,7 +224,18 @@ export function TrajectoryProvider({ children }: { children: ReactNode }) {
     setProgram: id => { if (ready && !pending && programs.some(program => program.id === id)) setRecords(current => ({ ...current, activeProgram: id })); },
     markExternal: (id, completed) => apply(previewAcademicMark(records, programModels, verifiedShared, program.id, id, completed ? "COMPLETED" : "UNMARKED")),
   }}>
-    {storageError ? <p role="status">No se puede guardar el seguimiento local. Tus datos anteriores se conservaron; los cambios de esta sesión podrían no persistir.</p> : null}
+    {storageError ? <p role="status">No se puede guardar el seguimiento local. Revisa el espacio disponible y vuelve a cargar para consultar el último historial guardado.</p> : null}
+    {ready && transitioning && <aside aria-label="Versión de Computación">
+      Tu seguimiento de Computación usa el Acuerdo 0018 de 2024. <button disabled={!writable} onClick={() => setTransitionOpen(true)}>Revisar transición a 2026</button>
+    </aside>}
+    {transitionOpen && transitioning && <ComputingTransitionDialog records={records} onCancel={closeTransition}
+      onConfirm={async next => {
+        if (!await persist(next)) { setStorageError(true); return false; }
+        setStorageError(false);
+        setRecords(next);
+        closeTransition();
+        return true;
+      }} />}
     {children}
     {/* Siempre presente para que el lector de pantalla tenga la región ya
         observada cuando llegue el texto; vacía no pinta nada. */}
@@ -209,7 +244,7 @@ export function TrajectoryProvider({ children }: { children: ReactNode }) {
     </div>
     {pending?.kind === "deactivation" ? <DualDeactivationDialog programId={program.id} onCancel={cancel}
       onConfirm={() => { setRecords(deactivateDual(records)); cancel(); }} /> : null}
-    {pending && pending.kind !== "deactivation" ? <AcademicChangeDialog programId={program.id} preview={pending.preview} activation={pending.kind === "activation"} conflicts={pending.conflicts} resolutions={resolutions}
+    {pending && pending.kind !== "deactivation" ? <AcademicChangeDialog programs={programs} programId={program.id} preview={pending.preview} activation={pending.kind === "activation"} conflicts={pending.conflicts} resolutions={resolutions}
       onResolve={(id, mark) => resolve({ ...resolutions, [id]: mark })}
       onResolveAll={mark => resolve(Object.fromEntries(pending.conflicts.map(conflict => [conflict.courseId, mark])))}
       /* La casilla solo tiene sentido con los planes vinculados y para los

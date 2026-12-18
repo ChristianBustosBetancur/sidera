@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ACADEMIC_STORAGE_KEY, emptyAcademicRecords, loadAcademicRecords, saveAcademicRecords } from "./academic-storage";
-import { programs, verifiedShared } from "./programs";
+import { historicalComputing, historicalModels, programModels, programs, verifiedShared } from "./programs";
 import { deactivateDual, previewAcademicMark, previewDualActivation, programRecord, recordTrajectory } from "@sidera/curriculum-engine";
-import { programModels } from "./programs";
 
 const cs = programs[0]!;
 const math = programs[1]!;
 const differential = cs.snapshot.versionCourses.find(course => course.academicCode === "1000004-M")!;
-const integral = cs.snapshot.versionCourses.find(course => course.academicCode === "1000005-M")!;
+
 let store: Map<string, string>;
 beforeEach(() => {
   store = new Map();
@@ -15,11 +14,14 @@ beforeEach(() => {
 });
 describe("versioned academic storage", () => {
   it("migrates completed and in-progress Computing records without changing the legacy key", () => {
+    const cs = historicalComputing;
+    const [differential, integral] = cs.snapshot.versionCourses;
+    if (!differential || !integral) throw new Error("Missing historical courses");
     const old = JSON.stringify({ formatVersion: 1, planVersionId: cs.snapshot.planVersion.id, completedVersionCourseIds: [differential.id, differential.id], inProgressVersionCourseIds: [integral.id] });
     store.set("sidera:student-trajectory", old);
     const loaded = loadAcademicRecords();
     expect(loaded.writable).toBe(true);
-    expect(recordTrajectory(programRecord(loaded.records, programModels[0]!), cs.evaluationContext)).toEqual({ completedVersionCourseIds: [differential.id], inProgressVersionCourseIds: [integral.id] });
+    expect(recordTrajectory(programRecord(loaded.records, historicalModels[0]!), cs.evaluationContext)).toEqual({ completedVersionCourseIds: [differential.id], inProgressVersionCourseIds: [integral.id] });
     expect(saveAcademicRecords(loaded.records)).toBe(true);
     expect(loadAcademicRecords().records).toEqual(loaded.records);
     expect(store.get("sidera:student-trajectory")).toBe(old);

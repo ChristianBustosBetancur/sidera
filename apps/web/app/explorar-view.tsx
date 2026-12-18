@@ -5,7 +5,7 @@ import {
   deriveVersionCourseState,
   type DerivedCourseState,
 } from "@sidera/curriculum-engine";
-import { programs, type AcademicProgramData } from "../lib/programs";
+import { historicalComputing, programs, type AcademicProgramData } from "../lib/programs";
 import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -1331,9 +1331,9 @@ function ProgramExplorerView() {
 return ProgramExplorerView;
 }
 
-const views = new Map(programs.map(program => [program.id, createExplorerView(program)]));
+const views = new Map([...programs, historicalComputing].map(program => [program.snapshot.planVersion.id, createExplorerView(program)]));
 export function ExplorerView() {
   const { program } = useTrajectory();
-  const View = views.get(program.id)!;
+  const View = views.get(program.snapshot.planVersion.id)!;
   return <View />;
 }

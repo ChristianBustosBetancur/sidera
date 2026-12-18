@@ -85,7 +85,8 @@ El [contrato de persistencia](../packages/curriculum-schema/src/academic-records
 y su [adaptador local](../apps/web/lib/academic-storage.ts) guardan marcas y
 registros manuales por versión de plan, además del programa activo y los hechos
 compartidos. La migración importa las marcas válidas del formato 1 de Computación
-y conserva su clave. La UI informa si no es posible guardar. Plan y la barra
+y conserva su clave. Computación distingue la versión vigente de 2026 del historial de 2024.
+La [transición](curriculum-sources/acuerdo-0011-2026-computacion.md) proyecta el nuevo registro en memoria y lo guarda tras confirmar. La UI informa si no es posible guardar. Plan y la barra
 de contexto comparten [el cálculo general con Libre Elección](../apps/web/lib/plan-progress.ts).
 
 - Los datos curriculares nunca se escriben directamente dentro de componentes visuales.
@@ -100,7 +101,7 @@ de contexto comparten [el cálculo general con Libre Elección](../apps/web/lib/
 - Corregir una versión publicada produce una nueva versión; no se edita in-place.
 - Toda modificación curricular requiere validación y aprobación humana antes de publicarse.
 - La información oficial, propuesta, archivada y comunitaria se mantiene claramente separada en todo momento.
-- El cliente consume snapshots versionados del repositorio. Los dos actuales conservan el estado Borrador. Un despliegue de la aplicación no equivale a publicar una versión curricular.
+- El cliente consume snapshots versionados del repositorio. Los snapshots de Computación y Matemáticas conservan el estado Borrador. Un despliegue de la aplicación no equivale a publicar una versión curricular.
 
 ## Notas
 

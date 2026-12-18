@@ -8,7 +8,7 @@ import type {
   UniversityId,
   VersionCourseId,
 } from "./identifiers.js";
-import type { RequirementExpression } from "./requirements.js";
+import type { CourseCompletedRequirement, RequirementExpression } from "./requirements.js";
 
 export type Provenance = "official" | "proposal" | "community";
 
@@ -54,6 +54,8 @@ export type Component = {
 };
 
 export type Grouping = {
+  /** Any listed modality fulfills this grouping in full. */
+  completionRequirement?: { type: "ANY"; children: CourseCompletedRequirement[] };
   id: GroupingId;
   componentId: ComponentId;
   name: string;
