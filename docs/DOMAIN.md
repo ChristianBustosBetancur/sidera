@@ -81,6 +81,10 @@ Avance que resultaría si el estudiante aprobara todo lo que tiene en curso. Es 
 - Cada agrupación reserva cupo para las obligatorias. Los excedentes optativos y los créditos declarados manualmente alimentan la estimación de Libre Elección del plan, hasta su límite. Los registros manuales son propios del plan, no se sincronizan y no sirven para desbloquear requisitos del catálogo. En curso solo contribuye a la proyección.
 - El avance general incorpora esa estimación. Los [límites normativos y fuentes pendientes](curriculum-sources/doble-titulacion-y-libre-eleccion.md) definen qué se puede afirmar sobre reconocimiento oficial.
 
+## Modalidades de Trabajo de Grado en Computación
+
+El acuerdo de 2026 exige 8 créditos en la agrupación. Aprobar Trabajo de grado o Cursos de posgrado satisface la misma exigencia. Cada modalidad requiere 34 créditos disciplinares aprobados. Cuando se registran ambas, se conservan sus estados y se reconoce una sola vez la exigencia en el progreso, la proyección y los cálculos por créditos. Una modalidad no ayuda a desbloquear la otra.
+
 ## Snapshot
 
 Representación autocontenida de una versión de plan para el cliente. Conserva el estado de la versión, incluido Borrador. La inmutabilidad de una versión publicada se rige por [Arquitectura](ARCHITECTURE.md).
