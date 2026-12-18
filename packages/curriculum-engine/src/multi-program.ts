@@ -15,6 +15,7 @@ export type ProgramRecord = {
 };
 export type AcademicRecords = {
   formatVersion: 2;
+  computingTransition2026?: true;
   activeProgram: string;
   dual: boolean;
   /* Carrera real del estudiante. Con el modo dual activo, los demás planes

@@ -98,12 +98,19 @@ function isCompleted(
 }
 
 function completedCourses(environment: EvaluationEnvironment): readonly VersionCourse[] {
+  const counted = new Set<GroupingId>();
+  const evaluating = environment.evaluatedVersionCourseId && environment.indexes.versionCourses.get(environment.evaluatedVersionCourseId);
   return environment.context.versionCourses.filter(
     (versionCourse) =>
       versionCourse.planVersionId === environment.context.planVersionId &&
       environment.indexes.versionCourses.has(versionCourse.id) &&
       isCompleted(versionCourse.id, environment),
-  );
+  ).filter(course => {
+    if (!environment.indexes.groupings.get(course.groupingId)?.completionRequirement) return true;
+    if (evaluating && evaluating.groupingId === course.groupingId || counted.has(course.groupingId)) return false;
+    counted.add(course.groupingId);
+    return true;
+  });
 }
 
 function evaluateCourseRequirement(

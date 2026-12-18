@@ -8,7 +8,7 @@ import {
   deriveVersionCourseState,
   type DerivedCourseState,
 } from "@sidera/curriculum-engine";
-import { programs, type AcademicProgramData } from "../lib/programs";
+import { historicalComputing, programs, type AcademicProgramData } from "../lib/programs";
 import {
   type PointerEvent as ReactPointerEvent,
   useCallback,
@@ -139,7 +139,7 @@ function GraphCourseCard({
       </button>
       <div className={styles.facts}>
         <span>{versionCourse.credits} créditos</span>
-        <span>{versionCourse.mandatory ? "Obligatoria" : "Electiva"}</span>
+        <span>{data.groupingsById.get(versionCourse.groupingId)?.completionRequirement ? "Modalidad de grado · elegir una" : versionCourse.mandatory ? "Obligatoria" : "Electiva"}</span>
         <span className={styles.stateBadge} data-state={state}>
           {stateLabels[state]}
         </span>
@@ -725,9 +725,9 @@ function ProgramGraphView() {
 return ProgramGraphView;
 }
 
-const views = new Map(programs.map(program => [program.id, createGraphView(program)]));
+const views = new Map([...programs, historicalComputing].map(program => [program.snapshot.planVersion.id, createGraphView(program)]));
 export function GraphView() {
   const { program } = useTrajectory();
-  const View = views.get(program.id)!;
+  const View = views.get(program.snapshot.planVersion.id)!;
   return <View />;
 }

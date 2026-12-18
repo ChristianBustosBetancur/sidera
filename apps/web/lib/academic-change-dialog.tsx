@@ -1,7 +1,7 @@
 "use client";
 
 import type { AcademicPreview, SharedConflict, TrajectoryMark } from "@sidera/curriculum-engine";
-import { academicCourseName, programs } from "./programs";
+import { academicCourseName, type AcademicProgramData } from "./programs";
 import { ModalShell } from "./dialog-shell";
 import { requirementShortfall } from "./sync-notice";
 import styles from "./trajectory-change-dialog.module.css";
@@ -14,7 +14,8 @@ function plural(count: number, singular: string, many: string) {
   return `${count} ${count === 1 ? singular : many}`;
 }
 
-export function AcademicChangeDialog({ preview, activation, programId, conflicts, resolutions, remember, origin, originProgram, onResolve, onResolveAll, onRememberChange, onOriginChange, onConfirm, onCancel }: {
+export function AcademicChangeDialog({ programs, preview, activation, programId, conflicts, resolutions, remember, origin, originProgram, onResolve, onResolveAll, onRememberChange, onOriginChange, onConfirm, onCancel }: {
+  programs: AcademicProgramData[];
   preview: AcademicPreview;
   programId: string;
   activation: boolean;

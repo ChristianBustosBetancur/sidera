@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
+      "@sidera/curriculum-domain": fileURLToPath(new URL("./packages/curriculum-domain/src/index.ts", import.meta.url)),
       "@sidera/curriculum-engine": fileURLToPath(
         new URL("./packages/curriculum-engine/src/index.ts", import.meta.url),
       ),
