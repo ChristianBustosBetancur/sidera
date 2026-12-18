@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import type { AcademicRecords } from "@sidera/curriculum-engine";
-import { historicalComputing, programs } from "./programs";
+import { academicCourseName, historicalComputing, programs } from "./programs";
 import { ModalShell } from "./dialog-shell";
-import { previewComputingTransition, transitionProgress } from "./computing-transition";
+import { previewComputingTransition, transitionDualConflicts, transitionProgress } from "./computing-transition";
 import styles from "./trajectory-change-dialog.module.css";
 
 export function ComputingTransitionDialog({ records, onCancel, onConfirm }: {
@@ -14,6 +14,7 @@ export function ComputingTransitionDialog({ records, onCancel, onConfirm }: {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const preview = previewComputingTransition(records, choices);
+  const dualConflicts = transitionDualConflicts(preview.next);
   const current = programs[0]!;
   const before = transitionProgress(records.plans[historicalComputing.snapshot.planVersion.id]!, historicalComputing);
   const after = transitionProgress(preview.next.plans[current.snapshot.planVersion.id]!, current);
@@ -26,6 +27,11 @@ export function ComputingTransitionDialog({ records, onCancel, onConfirm }: {
       {q.options.map(option => <option key={option}>{option}</option>)}
     </select></label></p>)}
     {preview.transfers.length > 0 && <><h3>De Libre Elección al catálogo</h3><ul>{preview.transfers.map((item, index) => <li key={index}>{item}</li>)}</ul></>}
+    {dualConflicts.length > 0 && <>
+      <h3>Estados distintos en Doble Titulación</h3>
+      <p>La transición conserva los estados y los hechos compartidos. Puedes revisarlos en el seguimiento de cada plan.</p>
+      <ul>{dualConflicts.map(id => <li key={id}>{academicCourseName(id)}</li>)}</ul>
+    </>}
     <table><caption>Vista previa en créditos</caption><thead><tr><th>Progreso</th><th>2024</th><th>2026</th></tr></thead>
       <tbody>{[
         ["Aprobados estimados", before.satisfiedCredits, after.satisfiedCredits],

@@ -1,7 +1,7 @@
 import type { VersionCourseId } from "@sidera/curriculum-domain";
 import type { AcademicRecords, FreeChoiceEntry, ProgramRecord, TrajectoryMark } from "@sidera/curriculum-engine";
-import { recordTrajectory } from "@sidera/curriculum-engine";
-import { historicalComputing, historicalModels, programs, type AcademicProgramData } from "./programs";
+import { previewDualActivation, recordTrajectory } from "@sidera/curriculum-engine";
+import { historicalComputing, historicalModels, programModels, programs, verifiedShared, type AcademicProgramData } from "./programs";
 import { planProgressWithFreeChoice } from "./plan-progress";
 import { repairSharedFacts } from "./shared-fact-repair";
 
@@ -31,6 +31,31 @@ export function repairLegacySharedFacts(records: AcademicRecords) {
 export function transitionProgress(plan: ProgramRecord, program: AcademicProgramData) {
   const trajectory = recordTrajectory(plan, program.evaluationContext);
   return planProgressWithFreeChoice(program.evaluationContext, trajectory, program.snapshot, plan.freeChoice ?? []);
+}
+
+export function transitionDualConflicts(records: AcademicRecords) {
+  if (!records.dual) return [];
+  const preview = previewDualActivation(records, programModels, verifiedShared);
+  const conflicts = new Set(preview.conflicts.map(conflict => conflict.courseId));
+  for (const id of verifiedShared) {
+    const saved = records.sharedFacts[id];
+    const detected = preview.next.sharedFacts[id];
+    if (saved && saved !== "UNMARKED" && detected !== saved) conflicts.add(id);
+  }
+  return [...conflicts];
+}
+
+export async function applyAutomaticComputingTransition(
+  records: AcademicRecords,
+  persist: (next: AcademicRecords) => Promise<boolean>,
+) {
+  const preview = previewComputingTransition(records);
+  if (preview.next === records || preview.questions.length || preview.transfers.length ||
+      transitionDualConflicts(preview.next).length) return { records, failed: false };
+
+  return await persist(preview.next)
+    ? { records: preview.next, failed: false }
+    : { records, failed: true };
 }
 
 export type TransitionQuestion = { key: string; label: string; options: string[]; required: boolean };

@@ -11,7 +11,7 @@ import { defaultSyncPreferences, loadSyncPreferences, saveSyncPreferences } from
 import { requirementShortfall, syncNoticeText } from "./sync-notice";
 import { markSharedRepairDone, repairNoticeText, sharedRepairDone } from "./shared-fact-repair";
 import { freeChoiceEntriesOf, withFreeChoiceEntry, withoutFreeChoiceEntry } from "./free-choice-entries";
-import { needsComputingTransition, repairLegacySharedFacts } from "./computing-transition";
+import { applyAutomaticComputingTransition, needsComputingTransition, repairLegacySharedFacts } from "./computing-transition";
 import { ComputingTransitionDialog } from "./computing-transition-dialog";
 import noticeStyles from "./sync-notice.module.css";
 
@@ -60,35 +60,16 @@ export function TrajectoryProvider({ children }: { children: ReactNode }) {
   const [remember, setRemember] = useState(false);
   const [originChoice, setOriginChoice] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; id: number } | null>(null);
-  useEffect(() => {
-    const loaded = loadAcademicRecords();
-    /* Reparación de los planes simulados que la reconciliación anterior vació.
-       Se aplica siempre porque es idempotente: una vez guardada no encuentra
-       nada que restaurar. Hacerlo así la vuelve inmune a que el efecto se
-       ejecute dos veces y a que un guardado falle. La clave propia no decide
-       si se repara, sino si se anuncia: el aviso se da una sola vez. */
-    baseline.current = loaded.baseline;
-    lastSaved.current = loaded.records;
-    const repair = repairLegacySharedFacts(loaded.records);
-    if (repair.restored.length > 0 && !sharedRepairDone()) {
-      const text = repairNoticeText(repair.restored, id => currentPrograms.find(entry => entry.id === id)?.label ?? id);
-      if (text) setNotice({ text, id: Date.now() });
-    }
-    setRecords(repair.records);
-    setWritable(loaded.writable);
-    setStorageError(!loaded.writable);
-    setPreferences(loadSyncPreferences());
-    setReady(true);
-  }, []);
   // El aviso se retira solo: informa de algo ya aplicado y no espera respuesta.
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), 7000);
     return () => clearTimeout(timer);
   }, [notice]);
-  const persist = useCallback(async (next: AcademicRecords) => {
+  const persist = useCallback(async (next: AcademicRecords, stillActive?: () => boolean) => {
     const write = () => {
       try {
+        if (stillActive && !stillActive()) return false;
         if (baseline.current !== localStorage.getItem(ACADEMIC_STORAGE_KEY) || !saveAcademicRecords(next)) return false;
         baseline.current = localStorage.getItem(ACADEMIC_STORAGE_KEY);
         lastSaved.current = next;
@@ -98,6 +79,30 @@ export function TrajectoryProvider({ children }: { children: ReactNode }) {
     try { return navigator.locks ? await navigator.locks.request(ACADEMIC_STORAGE_KEY, write) : write(); }
     catch { return false; }
   }, []);
+  useEffect(() => {
+    let active = true;
+    const loaded = loadAcademicRecords();
+    baseline.current = loaded.baseline;
+    lastSaved.current = loaded.records;
+    const repair = repairLegacySharedFacts(loaded.records);
+    async function initialize() {
+      const result = loaded.writable && repair.restored.length === 0
+        ? await applyAutomaticComputingTransition(loaded.records, next => persist(next, () => active))
+        : { records: repair.records, failed: false };
+      if (!active) return;
+      if (!result.failed && repair.restored.length > 0 && !sharedRepairDone()) {
+        const text = repairNoticeText(repair.restored, id => currentPrograms.find(entry => entry.id === id)?.label ?? id);
+        if (text) setNotice({ text, id: Date.now() });
+      }
+      setRecords(result.failed ? loaded.records : result.records);
+      setWritable(loaded.writable);
+      setStorageError(!loaded.writable || result.failed);
+      setPreferences(loadSyncPreferences());
+      setReady(true);
+    }
+    void initialize();
+    return () => { active = false; };
+  }, [persist]);
   useEffect(() => {
     if (!ready || !writable || lastSaved.current === records) return;
     void persist(records).then(saved => {
