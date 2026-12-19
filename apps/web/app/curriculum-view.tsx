@@ -37,9 +37,10 @@ import { planProgressWithFreeChoice } from "../lib/plan-progress";
 import styles from "./curriculum-view.module.css";
 import { useDisplayMode } from "../lib/display-mode";
 import { SideraSpatial } from "./plan-spatial/sidera-spatial";
-import { CourseObject, setOriginalCourseMotion } from "./course-objects/course-object";
-import { sceneForCourseCode } from "./course-objects/course-scene-codes.mjs";
-import { CatalogObject, setCatalogMotion } from "./course-objects/catalog/catalog-object";
+import { setOriginalCourseMotion } from "./course-objects/course-object";
+import { setCatalogMotion } from "./course-objects/catalog/catalog-object";
+import { CourseFigure } from "./course-objects/course-figure";
+import editorial from "./editorial-view.module.css";
 
 const courseMotifs: Readonly<Record<string, string>> = {
   "1000004-M": "dy⁄dx",
@@ -211,7 +212,6 @@ function CourseCard({
      estudiante tiene que poder corregirlo desde cualquiera de los dos. */
   const marksAvailable = marksAreAvailable(records, versionCourse.courseId, blocked);
   const code = versionCourse.academicCode;
-  const sceneKind = sceneForCourseCode(code);
   const motif = courseMotifs[code];
   const statusBadge = <span className={styles.stateBadge} data-state={state}>{stateLabels[state]}</span>;
 
@@ -229,9 +229,7 @@ function CourseCard({
         </div>
       </div>
       <div className={styles.courseFigure} data-course-visual={code}>
-        {sceneKind
-          ? <CourseObject key={sceneKind} kind={sceneKind} fallback={motif} />
-          : <CatalogObject key={code} code={code} fallback={motif} />}
+        <CourseFigure code={code} fallback={motif} />
         {statusBadge}
       </div>
 
@@ -634,11 +632,11 @@ function ProgramCurriculumView({ playing, onToggleMotion }: { playing: boolean; 
   const campus = programName.match(/\s*\(([^)]+)\)$/);
 
   return (
-    <main data-program={data.id} className={styles.page} data-full-view={fullView} style={fullView ? { zoom: planScale } : undefined}>
+    <main data-program={data.id} className={`${styles.page} ${editorial.scope}`} data-full-view={fullView} style={fullView ? { zoom: planScale } : undefined}>
       <header className={styles.hero}>
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>{snapshot.university.name}</p>
-          <h1>{campus ? programName.slice(0, campus.index) : programName}
+          <h1 className={editorial.title}>{campus ? programName.slice(0, campus.index) : programName}
             {campus && <span className={styles.campus}>{campus[1]}</span>}
           </h1>
           <p className={styles.planName}>

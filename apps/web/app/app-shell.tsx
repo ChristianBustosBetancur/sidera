@@ -3,7 +3,7 @@
 import { useTrajectory } from "../lib/trajectory";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import styles from "./app-shell.module.css";
 import { PlanContextBar } from "./plan-context-bar";
 import { useDisplayMode } from "../lib/display-mode";
@@ -14,6 +14,7 @@ import { useDisplayMode } from "../lib/display-mode";
 type NavItem = {
   href: string;
   label: string;
+  shortLabel: string;
   /* Símbolo dibujado en SVG inline: tres trazos simples heredando
      `currentColor`, sin librería de iconos ni fuente adicional. */
   icon: ReactNode;
@@ -23,6 +24,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/",
     label: "Plan",
+    shortLabel: "Plan",
     icon: (
       <>
         <path d="m10 3.5 7 3.8-7 3.8-7-3.8 7-3.8ZM3 10.7l7 3.8 7-3.8M3 14l7 3.8 7-3.8" />
@@ -32,6 +34,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/grafo",
     label: "Mapa de Prerrequisitos",
+    shortLabel: "Mapa",
     icon: (
       <>
         <circle cx="5" cy="5.5" r="2" />
@@ -44,6 +47,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/explorar",
     label: "Trayectoria Curricular",
+    shortLabel: "Trayectoria",
     icon: (
       <>
         <circle cx="10" cy="4.5" r="2" />
@@ -63,65 +67,19 @@ function isActiveRoute(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function Brand() {
+  return <span className={styles.brand}>
+    <span className={styles.brandMark} aria-hidden="true">✳</span>
+    <span className={styles.brandName}>Sidera<span className={styles.brandDot} aria-hidden="true">.</span></span>
+  </span>;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { program } = useTrajectory();
   const { fullView, toggle } = useDisplayMode();
   const pathname = usePathname() ?? "/";
   const [collapsed, setCollapsed] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const drawerRef = useRef<HTMLDivElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const drawerTitleId = useId();
-
-  /* Navegar cierra el drawer: sin esto quedaría abierto sobre la vista nueva. */
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!drawerOpen) return;
-    /* El foco entra al panel para que el lector de pantalla y el teclado
-       queden dentro de la navegación recién abierta. */
-    drawerRef.current?.focus();
-    /* Mientras el drawer está abierto el fondo no debe desplazarse. Se guarda
-       el valor previo en lugar de asumir "" para no pisar un overflow que
-       otra capa pudiera haber fijado. */
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Tab") {
-        const focusables = drawerRef.current?.querySelectorAll<HTMLElement>(
-          'button, a[href]',
-        );
-        const first = focusables?.[0];
-        const last = focusables?.[focusables.length - 1];
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === drawerRef.current)) {
-          event.preventDefault();
-          last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first?.focus();
-        }
-        return;
-      }
-      if (event.key !== "Escape") return;
-      setDrawerOpen(false);
-      menuButtonRef.current?.focus();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [drawerOpen]);
-
-  const closeDrawer = () => {
-    setDrawerOpen(false);
-    menuButtonRef.current?.focus();
-  };
-
-  const navLinks = (variant: "sidebar" | "drawer") =>
+  const navLinks = (compact = false) =>
     NAV_ITEMS.map((item) => {
       const active = isActiveRoute(pathname, item.href);
       return (
@@ -131,9 +89,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={styles.navLink}
           /* Señal semántica de ruta activa, independiente del color. */
           aria-current={active ? "page" : undefined}
+          aria-label={compact ? item.label : undefined}
           /* Colapsada, el nombre no se ve: el título accesible lo aporta el
              propio texto del enlace, que sigue en el DOM (ver .navLabel). */
-          title={variant === "sidebar" && collapsed ? item.label : undefined}
+          title={!compact && collapsed ? item.label : undefined}
         >
           <svg
             className={styles.navIcon}
@@ -146,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             {item.icon}
           </svg>
-          <span className={styles.navLabel}>{item.label}</span>
+          <span className={styles.navLabel}>{compact ? item.shortLabel : item.label}</span>
         </Link>
       );
     });
@@ -165,12 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             inmediato y se lee como control DEL panel, separado de los tres
             destinos de navegación. */}
         <div className={styles.sidebarHeader}>
-          <span className={styles.brand}>
-            <span className={styles.brandMark} aria-hidden="true">
-              S
-            </span>
-            <span className={styles.brandName}>Sidera</span>
-          </span>
+          <Brand />
 
           <button
             type="button"
@@ -197,90 +151,23 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav className={styles.nav}>{navLinks("sidebar")}</nav>
+        <nav className={styles.nav}>{navLinks()}</nav>
       </aside>
 
-      {/* Cabecera compacta de táctil/tablet. También `sticky`, por el mismo
-          motivo que la sidebar. */}
-      <header className={styles.topBar} data-sticky-chrome>
-        <button
-          ref={menuButtonRef}
-          type="button"
-          className={styles.menuButton}
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Abrir navegación"
-          aria-expanded={drawerOpen}
-        >
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
-          </svg>
-        </button>
-        <span className={styles.topBrand}>
-          <span className={styles.brandMark} aria-hidden="true">
-            S
-          </span>
-          Sidera
-        </span>
-        <button type="button" className={styles.viewModeButton} onClick={toggle} aria-pressed={fullView}>
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            {fullView ? <><rect x="5" y="2" width="10" height="16" rx="2" /><path d="M8 15h4" /></> : <path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4" />}
-          </svg>
-          {fullView ? "Vista móvil" : "Vista completa"}
-        </button>
-      </header>
-
-      {drawerOpen ? (
-        <>
-          {/* El overlay cubre el contenido e intercepta el puntero, de modo que
-              nada de detrás —árbol, panel arrastrable, bottom sheet— puede
-              activarse por accidente mientras el drawer está abierto. */}
-          <div
-            className={styles.overlay}
-            onClick={closeDrawer}
-            aria-hidden="true"
-          />
-          <div
-            ref={drawerRef}
-            className={styles.drawer}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={drawerTitleId}
-            tabIndex={-1}
-          >
-            <div className={styles.drawerHeader}>
-              <span className={styles.brand} id={drawerTitleId}>
-                <span className={styles.brandMark} aria-hidden="true">
-                  S
-                </span>
-                <span className={styles.brandName}>Sidera</span>
-              </span>
-              <button
-                type="button"
-                className={styles.drawerClose}
-                onClick={closeDrawer}
-                aria-label="Cerrar navegación"
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-            </div>
-            <nav className={styles.nav} aria-label="Navegación principal">
-              {navLinks("drawer")}
-            </nav>
-          </div>
-        </>
-      ) : null}
-
-      {/* El shell compone: navegación, contexto y ruta. La barra se declara una
-          sola vez aquí y las tres vistas la reciben sin implementarla. */}
       <div className={styles.content} id="contenido-principal" tabIndex={-1}>
-        <PlanContextBar />
+        <header className={styles.chrome} data-sticky-chrome>
+          <div className={styles.topBar}>
+            <Brand />
+            <button type="button" className={styles.viewModeButton} onClick={toggle} aria-pressed={fullView}>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                {fullView ? <><rect x="5" y="2" width="10" height="16" rx="2" /><path d="M8 15h4" /></> : <path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4" />}
+              </svg>
+              {fullView ? "Vista móvil" : "Vista completa"}
+            </button>
+          </div>
+          <PlanContextBar />
+          <nav className={styles.mobileNav} aria-label="Navegación principal">{navLinks(true)}</nav>
+        </header>
         {children}
       </div>
     </div>

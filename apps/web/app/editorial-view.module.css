@@ -1,0 +1,87 @@
+.scope {
+  --editorial-paper: #f5f5ed;
+  --editorial-surface: #fdfdf8;
+  --editorial-ink: #17271e;
+  --editorial-muted: #48544b;
+  --editorial-line: #cbd0c0;
+  --editorial-violet: #563b96;
+  --editorial-lilac: #e8e0f6;
+  --editorial-lime: #d6eb9c;
+  --editorial-grid: radial-gradient(circle, #dce0d1 1px, transparent 1px) 0 0 / 1.125rem 1.125rem;
+  font-family: "Aptos", "Segoe UI", system-ui, sans-serif;
+}
+
+.title {
+  font-size: clamp(2rem, 4.8vw, 4rem);
+  font-weight: 760;
+  letter-spacing: -0.054em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.title > em {
+  padding-inline: .07em;
+  color: var(--editorial-ink);
+  background: linear-gradient(transparent 13%, var(--se-lav) 13% 96%, transparent 96%);
+  box-decoration-break: clone;
+  font-style: normal;
+}
+
+.scope [data-state="COMPLETED"] {
+  --se-state-fill: #e5ddf5;
+  --se-state-ink: #513b80;
+  --se-orb-hi: #f0f4d9;
+  --se-orb-lo: #cbdca2;
+  --se-orb-ink: #35542f;
+}
+
+.scope [data-state="AVAILABLE"] {
+  --se-state-fill: #e6efce;
+  --se-state-ink: #415e26;
+  --se-orb-hi: #fffef6;
+  --se-orb-lo: #e5ead6;
+  --se-orb-ink: #485f24;
+}
+
+.scope [data-state="IN_PROGRESS"] {
+  --se-state-fill: #f4e6b8;
+  --se-state-ink: #6d5016;
+  --se-orb-hi: #fff8df;
+  --se-orb-lo: #e4cf8e;
+  --se-orb-ink: #72551a;
+}
+
+.scope [data-state="BLOCKED"] {
+  --se-state-fill: #e5e7df;
+  --se-state-ink: #4c584b;
+  --se-orb-hi: #f0f1e9;
+  --se-orb-lo: #cfd4c9;
+  --se-orb-ink: #4c584b;
+}
+
+.scope .edgeFlow {
+  fill: none;
+  stroke: #f6fae5;
+  stroke-width: var(--se-flow-width, 2);
+  stroke-linecap: round;
+  stroke-dasharray: 5 95;
+  opacity: .9;
+  pointer-events: none;
+  animation: edgeFlow 2.6s linear infinite paused;
+  visibility: hidden;
+}
+
+.scope [data-se-motion="on"] .edgeFlow {
+  animation-play-state: running;
+  visibility: visible;
+}
+
+.scope [data-se-motion="on"]:active .edgeFlow {
+  animation-play-state: paused;
+}
+
+@keyframes edgeFlow { to { stroke-dashoffset: -100; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scope .edgeFlow { display: none; }
+}

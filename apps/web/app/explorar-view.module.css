@@ -1,8 +1,8 @@
 .page {
   min-height: 100vh;
   padding: 1.25rem clamp(0.75rem, 3vw, 3rem) 5rem;
-  background:
-    linear-gradient(180deg, #eef5f0 0, #f8faf7 24rem, #f4f1e9 100%);
+  color: var(--editorial-ink);
+  background: var(--editorial-paper);
 }
 
 .header {
@@ -12,33 +12,12 @@
   align-items: end;
   max-width: 92rem;
   margin: 0 auto 1rem;
-  padding: clamp(1.3rem, 3vw, 2.3rem);
-  color: #f7fbf8;
-  background: #183f35;
-  border-radius: 1.3rem;
+  padding: clamp(0.75rem, 2vw, 1.6rem) 0;
+  border-bottom: 1px solid var(--editorial-line);
 }
 
-.header p,
 .header h1,
-.instructions p,
-.detail p {
-  margin: 0;
-}
-
-.header p,
-.eyebrow {
-  margin-bottom: 0.35rem;
-  font-size: 0.75rem;
-  font-weight: 850;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.header h1 {
-  margin: 0;
-  font-size: clamp(1.8rem, 4vw, 3.25rem);
-  line-height: 1.04;
-}
+.instructions p { margin: 0; }
 
 .instructions {
   display: flex;
@@ -47,11 +26,8 @@
   align-items: center;
   max-width: 92rem;
   margin: 0 auto 1rem;
-  padding: 0.8rem 1rem;
-  color: #44544e;
-  background: rgb(255 255 255 / 82%);
-  border: 1px solid #d3ded8;
-  border-radius: 0.75rem;
+  padding: 0.5rem 0;
+  color: var(--editorial-muted);
 }
 
 /* Botón "Salir del foco". Antes compartía selector con los enlaces de
@@ -87,8 +63,8 @@
   max-width: 92rem;
   margin: 0 auto 1rem;
   padding: 0.6rem 0.75rem;
-  background: rgb(255 255 255 / 82%);
-  border: 1px solid #d3ded8;
+  background: var(--editorial-surface);
+  border: 1px solid var(--editorial-line);
   border-radius: 0.75rem;
 }
 
@@ -300,10 +276,6 @@
   }
 }
 
-/* El árbol ES la página: el lienzo ocupa todo el ancho disponible y no vive
-   dentro de una tarjeta. Sin grid de dos columnas — el panel de detalle es un
-   overlay fuera de flujo (ver .detail), así que aparecer o desaparecer nunca
-   recalcula ni comprime el layout del árbol. */
 .workspace {
   width: 100%;
 }
@@ -313,9 +285,8 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   touch-action: pan-x pan-y pinch-zoom;
-  background:
-    radial-gradient(circle at 50% 0, rgb(255 255 255 / 92%), transparent 31rem),
-    linear-gradient(90deg, transparent 49.92%, rgb(43 88 69 / 8%) 50%, transparent 50.08%);
+  background: var(--editorial-grid), var(--editorial-paper);
+  border-radius: 0.75rem;
 }
 
 /* `margin-inline: auto` centra el árbol cuando cabe en el viewport; cuando no
@@ -334,6 +305,7 @@
 }
 
 .branches {
+  --se-flow-width: 0.12;
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -405,7 +377,7 @@
    no propagan alcance hacia atrás. */
 .edges .prerequisite,
 .stems .prerequisite {
-  stroke: #527665;
+  stroke: var(--editorial-violet);
   stroke-width: 0.32;
   opacity: 1;
 }
@@ -489,41 +461,38 @@
   color: #14181c;
   background: transparent;
   border: 0;
-  transform: translate(-50%, -2.75rem);
+  transform: translate(-50%, calc(-1 * var(--node-slot-radius)));
   cursor: pointer;
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition: opacity 180ms ease;
 }
 
 .medallion {
+  /* Mantiene el centro y el espacio de la etiqueta dentro del botón. */
+  --medallion-inset: calc(var(--node-slot-radius) - var(--medallion-radius));
+  --medallion-fill: color-mix(in srgb, var(--se-orb-lo) 42%, var(--se-orb-hi));
   position: relative;
   display: grid;
-  width: 5.5rem;
-  height: 5.5rem;
+  width: calc(2 * var(--medallion-radius));
+  aspect-ratio: 1;
   flex: none;
   place-items: center;
-  margin-bottom: 0.45rem;
-  color: #43534b;
-  background: #e6e7e3;
-  border: 0.34rem solid var(--ring);
+  margin-block: var(--medallion-inset) calc(0.45rem + var(--medallion-inset));
+  color: var(--se-orb-ink, #4f6243);
+  background: var(--medallion-fill);
+  border: 1.5px solid var(--ring);
   border-radius: 50%;
-  box-shadow: 0 0.3rem 0.7rem rgb(28 52 43 / 13%);
+  box-shadow: 0 1px 2px rgb(23 39 30 / 14%);
 }
 
-/* El centro del medallón es la CUARTA señal, por detrás del anillo de
-   agrupación, del halo de filtro y del estado general del nodo: confirma el
-   estado, no domina la tarjeta. De ahí que ya no lleve `border-radius` —solo
-   existía para redondear el disco azul de IN_PROGRESS, el único fondo circular
-   grande que había— ni ningún relleno propio.
-   `position: relative` ancla la barra de "en curso" y el candado de
-   "bloqueada". */
 .glyph {
   position: relative;
   display: grid;
   width: 2rem;
   height: 2rem;
   place-items: center;
-  font-size: 0.95rem;
-  font-weight: 900;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .node strong {
@@ -556,64 +525,14 @@
 .node[data-grouping="unal-cs-2024-applied-computing"] { --ring: #b34a1a; }
 .node[data-grouping="unal-cs-2024-degree-work"] { --ring: #6b2430; }
 
-/* Disponible = "puedo cursarla", nunca "ya avancé en ella". El glifo usa un
-   ámbar cálido (5.80:1) y fondo transparente: antes llevaba un disco verde
-   claro que estaba a 1.02:1 del relleno de COMPLETED, o sea el mismo verde a
-   ojo, y hacía que una materia sin empezar pareciera parcialmente recorrida. */
-.node[data-state="AVAILABLE"] .medallion {
-  background: #fffdf4;
-}
-
-.node[data-state="AVAILABLE"] .glyph {
-  color: #8a5a10;
-  background: transparent;
-}
-
-/* El nodo solo comunica ESTADO, nunca recorrido: relleno plano y cualitativo.
-   El progreso del camino vive exclusivamente en las aristas. */
-.node[data-state="IN_PROGRESS"] .medallion {
-  color: #14181c;
-  background: #e6eef7;
-}
-
-/* Mismo rombo que AVAILABLE, sin disco: la diferencia la marca una barra corta
-   debajo. Se lee "activo / en curso" sin sugerir carga, porcentaje ni
-   animación, y sin competir con el anillo ni con los halos de filtro. */
-/* El `font-size` se sube AQUÍ y no en `.glyph`, que es compartido: allí
-   habría agrandado también el rombo de AVAILABLE y el check de COMPLETED.
-   Azul más profundo (~7.4:1 sobre este medallón, frente a los ~5.9:1 del tono
-   anterior) para acercar su peso al del candado de BLOCKED, que ronda 5.8:1
-   pero gana presencia por ser una forma sólida y no un carácter. Sigue lejos
-   del casi negro de la selección, así que no se confunde con el foco. */
-.node[data-state="IN_PROGRESS"] .glyph {
-  color: #174f78;
-  background: transparent;
-  font-size: 1.05rem;
-}
-
 .node[data-state="IN_PROGRESS"] .glyph::after {
   position: absolute;
-  bottom: 0.14rem;
-  width: 0.65rem;
-  height: 0.175rem;
+  bottom: 0.1rem;
+  width: 0.75rem;
+  height: 0.125rem;
   background: currentcolor;
   border-radius: 99rem;
   content: "";
-}
-
-/* Habilidad adquirida, tratamiento sobrio: fondo claro y check oscuro de alto
-   contraste (7.98:1). El anillo de agrupación conserva su color normal a plena
-   saturación (≥3.22:1 contra este fondo en los 8 tonos), así que no hace falta
-   aclararlo. La identidad azul del camino ya recorrido vive en las aristas
-   cuyo origen está completado (ver .satisfied), no en el relleno del nodo. */
-.node[data-state="COMPLETED"] .medallion {
-  color: #0f4c34;
-  background: #d5ebdf;
-}
-
-.node[data-state="COMPLETED"] .glyph {
-  color: #0f4c34;
-  background: transparent;
 }
 
 /* Candado dibujado con CSS: monocromo y determinista en cualquier plataforma.
@@ -631,19 +550,19 @@
 
 /* Cuerpo. */
 .node[data-state="BLOCKED"] .glyph::after {
-  bottom: 0.5rem;
-  width: 0.62rem;
-  height: 0.48rem;
-  background: #4d5a53;
+  bottom: 0.46rem;
+  width: 0.78rem;
+  height: 0.58rem;
+  background: currentcolor;
   border-radius: 0.09rem;
 }
 
 /* Arco. */
 .node[data-state="BLOCKED"] .glyph::before {
-  bottom: 0.95rem;
-  width: 0.34rem;
-  height: 0.22rem;
-  border: 0.09rem solid #4d5a53;
+  bottom: 1.01rem;
+  width: 0.44rem;
+  height: 0.31rem;
+  border: 0.1rem solid currentcolor;
   border-bottom: 0;
   border-radius: 0.2rem 0.2rem 0 0;
 }
@@ -651,15 +570,16 @@
 /* Las LÍNEAS son el portador principal del alcance futuro. El nodo futuro solo
    se separa del fondo atenuado y recibe una marca coral discreta en el nombre;
    conserva su anillo de agrupación y no se añade ningún anillo nuevo. */
-.node[data-relevance="future"] {
-  opacity: 0.62;
+.node[data-relevance="future"] .medallion {
+  opacity: 0.72;
 }
 
 .node[data-relevance="future"] strong {
   color: #8f3f22;
 }
 
-.node[data-relevance="unrelated"] { opacity: 0.17; }
+.node[data-relevance="unrelated"] { color: var(--editorial-muted); }
+.node[data-relevance="unrelated"] .medallion { opacity: 0.38; }
 
 /* Tres prominencias bajo filtro: match real (sin regla, presencia plena),
    frontera contextual y descartado. Ninguna quita el nodo del DOM ni mueve
@@ -681,63 +601,17 @@
   opacity: 1;
 }
 
-/* "Puedes cursarla ahora": disponible Y encontrada por el filtro.
-   Halo EXTERIOR por `box-shadow`, no por `outline` ni `::after`: el primero lo
-   reservan la selección y el foco de teclado, el segundo la píldora de
-   frontera, así que esta capa no colisiona con ninguna.
-   Tres anillos concéntricos: separador claro para que el anillo de agrupación
-   siga leyéndose a plena saturación, halo fino, y la sombra suave original.
-   El anillo de grouping no se sustituye ni se tapa.
-   `#1f9e74` en lugar del `#32b887` propuesto: mismo verde-cian luminoso, pero
-   alcanza ~3.5:1 contra el fondo claro (el mínimo de un componente gráfico no
-   textual), donde el original se quedaba en ~2.4:1. Y es más frío y luminoso
-   que el `#2f7d52` de `unlock`, que sigue significando desbloqueo directo bajo
-   foco: son señales distintas y no deben confundirse.
-   No hay regla que lo anule bajo selección porque no haría falta: la vista deja
-   de emitir el atributo en cuanto hay `selectedId`. */
-/* Realce de match: misma geometría para los dos estados accionables —anillo de
-   agrupación, separador claro y halo exterior—, cambiando solo el tono. Así el
-   ojo aprende UNA forma y lee el color, en vez de dos tratamientos distintos. */
-.node[data-match-highlight] .medallion {
-  box-shadow:
-    0 0 0 0.1rem #fbfdfb,
-    0 0 0 0.26rem var(--match-halo),
-    0 0.3rem 0.7rem rgb(28 52 43 / 13%);
+.node[data-match-highlight] .medallion,
+.node[data-prominence="context"] .medallion {
+  outline: 2px solid var(--match-halo, #b35d43);
+  outline-offset: 2px;
 }
 
-/* "Puedes cursarla ahora". */
 .node[data-match-highlight="available"] { --match-halo: #1f9e74; }
-
-/* "La estás cursando ahora". Es el MISMO ámbar que `.edges .active` usa para
-   las aristas cuyo origen está en curso, así que el estado conserva una sola
-   identidad cromática en toda la vista en lugar de estrenar un cuarto tono.
-   Se descartó el #d39a2c propuesto porque se queda en ~2.5:1 contra el fondo
-   claro; este alcanza ~4:1, y su matiz (39°) queda bien separado del coral de
-   frontera (14°). */
 .node[data-match-highlight="in_progress"] { --match-halo: #a8720f; }
 
-/* Frontera: "el siguiente nodo directo".
-   UN SOLO coral para cualquier procedencia. Antes había tres tonos —coral,
-   dorado y salvia— según el estado de origen, pero el filtro activo YA dice
-   cuál es ese estado: codificarlo otra vez en el color duplicaba la misma
-   información y obligaba a recordar tres claves. Ahora coral significa
-   exactamente "va justo después", y nada más.
-   Sustituye a la píldora `::after`, que con este halo era una tercera marca
-   redundante: quedan anillo de agrupación, separador y halo.
-   NO significa desbloqueo: una frontera BLOCKED conserva su fondo y su glifo de
-   bloqueada, así que se lee "está justo después, pero todavía bloqueada".
-   Nunca coincide con el halo verde-cian, porque la frontera excluye por
-   definición a los `matchedIds`. */
-.node[data-prominence="context"] .medallion {
-  box-shadow:
-    0 0 0 0.1rem #fbfdfb,
-    0 0 0 0.26rem #cf6b4a,
-    0 0.3rem 0.7rem rgb(28 52 43 / 13%);
-}
-
 .node.selected .medallion {
-  outline: 0.22rem solid #14181c;
-  outline-offset: 0.28rem;
+  background: color-mix(in srgb, var(--se-lav) 65%, var(--medallion-fill));
 }
 
 .node:hover,
@@ -745,178 +619,12 @@
 .node.selected {
   z-index: 3;
   opacity: 1;
-  transform: translate(-50%, -2.75rem) scale(1.035);
 }
 
 .node:focus-visible {
   outline: 0.18rem solid #14181c;
   outline-offset: 0.25rem;
   border-radius: 0.5rem;
-}
-
-/* Overlay flotante fuera de flujo: puede cubrir temporalmente parte del
-   viewport, pero el árbol conserva sus coordenadas y su tamaño. */
-.detail {
-  position: fixed;
-  z-index: 20;
-  top: clamp(1rem, 4vh, 4rem);
-  right: clamp(1rem, 2vw, 2.5rem);
-  width: clamp(19rem, 22vw, 23rem);
-  max-height: min(78vh, calc(100vh - 2rem));
-  overflow-y: auto;
-  /* El padding derecho reserva el hueco del botón de cierre. */
-  padding: 1.25rem 3.6rem 1.25rem 1.25rem;
-  color: #27342f;
-  background: #fff;
-  border: 1px solid #ced9d2;
-  border-radius: 1rem;
-  box-shadow: 0 0.8rem 2rem rgb(36 64 53 / 14%);
-}
-
-.detail .eyebrow {
-  color: #527064;
-}
-
-.mobileDetailHeader {
-  display: contents;
-}
-
-
-.detail h2 {
-  margin: 0.2rem 0;
-  color: #183f35;
-  font-size: 1.45rem;
-}
-
-.detailCode {
-  color: #64716b;
-  font-weight: 750;
-}
-
-/* Asa de arrastre. En táctil no lleva afordancia ninguna: el panel es un
-   bottom sheet y no se mueve, así que el cursor `grab` y la supresión de
-   selección viven solo en desktop (mismo umbral que usa el bottom sheet, en
-   negativo). El arrastre en sí ya está restringido a `variant === "desktop"`
-   en la vista; esto es únicamente la señal visual. */
-@media (min-width: 76.001rem) {
-  /* La superficie arrastrable es el panel entero: cabecera, padding, huecos y
-     fondo. El cursor lo anuncia en toda esa extensión, no solo en el título. */
-  .detail {
-    cursor: grab;
-  }
-
-  /* Zonas que conservan interacción normal: texto de contenido y controles.
-     Recuperan el cursor por defecto para no prometer un arrastre que el guard
-     de `pointerdown` va a rechazar. */
-  .detail [data-no-drag] {
-    cursor: auto;
-  }
-
-  .panelDragging,
-  .panelDragging .detailHandle {
-    cursor: grabbing;
-  }
-
-  /* Evita que el gesto pinte una selección de texto mientras se arrastra. */
-  .panelDragging {
-    user-select: none;
-  }
-
-  /* Grip discreto: rejilla 3x2 de puntos dibujada con un solo gradiente, sin
-     iconos ni caracteres cuyo render varíe entre plataformas. Comunica "esto
-     se mueve" sin competir con el título. En táctil no aparece: ahí el panel
-     es un bottom sheet y no se arrastra. */
-  .detailHandle::before {
-    content: "";
-    display: block;
-    width: 1.05rem;
-    height: 0.45rem;
-    margin-bottom: 0.5rem;
-    background-image: radial-gradient(circle, #b4c1ba 42%, transparent 46%);
-    background-size: 0.35rem 0.225rem;
-  }
-}
-
-.detail dl {
-  display: grid;
-  gap: 0.5rem;
-  margin: 1rem 0;
-}
-
-.detail dl div {
-  display: grid;
-  grid-template-columns: 6rem 1fr;
-  gap: 0.5rem;
-}
-
-.detail dt {
-  color: #64716b;
-  font-size: 0.83rem;
-  font-weight: 750;
-}
-
-.detail dd {
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.requirements {
-  padding-top: 0.85rem;
-  border-top: 1px solid #dce3de;
-}
-
-.requirements h3 {
-  margin: 0 0 0.45rem;
-  font-size: 0.95rem;
-}
-
-.requirements p,
-.requirements ul {
-  margin: 0;
-  color: #4d5c55;
-  font-size: 0.88rem;
-}
-
-.requirements ul {
-  padding-left: 1.2rem;
-}
-
-.requirements .blocking {
-  margin-top: 0.7rem;
-  color: #7c3e22;
-}
-
-.marking {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 1rem 0 0;
-  padding: 0.75rem 0 0;
-  border: 0;
-  border-top: 1px solid #dce3de;
-}
-
-.marking legend {
-  width: 100%;
-  margin-bottom: 0.45rem;
-  font-size: 0.82rem;
-  font-weight: 800;
-}
-
-.marking button {
-  padding: 0.42rem 0.58rem;
-  color: #24463a;
-  background: #eef4f0;
-  border: 1px solid #b8cac0;
-  border-radius: 0.4rem;
-  font-weight: 750;
-  cursor: pointer;
-}
-
-.marking button[aria-pressed="true"] {
-  color: #fff;
-  background: #285e4c;
-  border-color: #285e4c;
 }
 
 .error {
@@ -979,62 +687,17 @@
   background: #a8720f;
 }
 
-/* Cierre explícito del panel: botón real, área táctil suficiente y foco
-   visible. Se ancla arriba a la derecha sin tapar el contenido. */
-.detailClose {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.6rem;
-  display: flex;
-  width: 2.75rem;
-  height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  color: #27342f;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.detailClose:hover {
-  background: #eef2ef;
-  border-color: #ced9d2;
-}
-
-.detailClose:focus-visible {
-  outline: 0.18rem solid #14181c;
-  outline-offset: 0.1rem;
-}
-
-/* Táctil/tablet: bottom sheet propio, también fuera de flujo. */
 @media (max-width: 76rem) {
   .searchInput,
   .filterTrigger,
   .clearFilters,
   .instructions button,
-  .marking button,
   .filterMenu label,
   .suggestions li {
     min-height: 2.75rem;
   }
 
-  .detail {
-    top: auto;
-    right: 0;
-    left: 0;
-    bottom: 0;
-    width: auto;
-    max-height: 48vh;
-    max-height: 48dvh;
-    overscroll-behavior-y: contain;
-    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-    border-radius: 1rem 1rem 0 0;
-    box-shadow: 0 -0.8rem 2rem rgb(36 64 53 / 16%);
-  }
+
 }
 
 @media (max-width: 42rem) {
@@ -1049,11 +712,6 @@
     gap: 0.75rem;
     padding: 1rem;
     border-radius: 0.8rem;
-  }
-
-  .header h1 {
-    font-size: 1.75rem;
-    line-height: 1.15;
   }
 
   .instructions {
@@ -1101,7 +759,6 @@
   .filterTrigger,
   .clearFilters,
   .instructions button,
-  .marking button,
   .filterMenu label,
   .suggestions li {
     min-height: 2.75rem;
@@ -1134,68 +791,8 @@
     font-size: 0.75rem;
   }
 
-  .detail {
-    padding: 1rem;
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
-  }
-
-  .mobileDetailHeader {
-    position: sticky;
-    top: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.5rem;
-    padding-bottom: 0.5rem;
-    background: #fff;
-    z-index: 1;
-  }
-
-  .mobileDetailHeader::before {
-    position: absolute;
-    inset: -1rem 0 auto;
-    height: 1rem;
-    background: #fff;
-    content: "";
-    pointer-events: none;
-  }
-
-  .detailClose {
-    position: static;
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .detailHandle {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .detail h2,
-  .detail dd {
-    overflow-wrap: anywhere;
-  }
-
-  .detail dl div {
-    grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
-  }
-
-  .marking {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .marking button {
-    padding-inline: 0.2rem;
-    font-size: 0.8125rem;
-  }
-
 }
 
-/* La semántica ya era independiente del movimiento antes de llegar aquí: las
-   aristas no se animan en ningún caso, así que este bloque solo retira las
-   transiciones de hover/foco. Con o sin movimiento se sostiene lo mismo:
-   azul = cumplido, ámbar = en curso, continuo = prerrequisito,
-   discontinuo = correquisito. */
 @media (prefers-reduced-motion: reduce) {
   .node,
   .edges path,
@@ -1204,9 +801,6 @@
   }
 }
 
-.page[data-program="mathematics"] { background: var(--paper); }
-.page[data-program="mathematics"] .header { background: var(--brand); }
-.detail[data-grouping^="unal-mathematics-"] { border-inline-start: 4px solid var(--group-color); }
 .page[data-program="mathematics"] label[data-grouping] { border-inline-start: 3px solid var(--group-color); }
 
 .groupingSwatch[data-grouping^="unal-mathematics-"] { --swatch: var(--group-color); }

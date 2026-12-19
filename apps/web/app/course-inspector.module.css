@@ -1,0 +1,132 @@
+.inspector {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 9rem) minmax(8rem, .8fr) minmax(11rem, 1.2fr) auto;
+  grid-template-areas: "figure info relations close" "figure actions actions actions";
+  align-items: start;
+  gap: 0.65rem 0.85rem;
+  margin-block: 0.75rem;
+  padding: 0.75rem;
+  color: var(--editorial-ink);
+  background: var(--editorial-surface);
+  border: 1px solid var(--editorial-line);
+  border-inline-start: 4px solid #a18bda;
+  border-radius: 0.25rem;
+  font-size: 0.8rem;
+  overflow-anchor: none;
+}
+
+.heading {
+  grid-area: info;
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  overflow-wrap: anywhere;
+}
+
+.heading p { margin: 0; overflow-wrap: anywhere; }
+.code { color: var(--editorial-muted); font: 0.7rem/1.25 ui-monospace, monospace; }
+
+.figure {
+  --plan-line: var(--editorial-line);
+  grid-area: figure;
+  align-self: center;
+  min-width: 0;
+  background: #eef0e5;
+  border: 1px solid #e0e4d6;
+}
+
+.figure [data-catalog-scene],
+.figure [data-course-scene] > div:first-child { height: clamp(6.1rem, 11vw, 7.4rem); }
+
+.close, .marking button {
+  min-height: 2.75rem;
+  color: var(--editorial-ink);
+  background: #f6f7ef;
+  border: 1px solid var(--editorial-line);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.close {
+  grid-area: close;
+  min-width: 2.75rem;
+  padding: 0;
+  background: transparent;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.close:hover,
+.marking button:not(:disabled):hover,
+.marking button[aria-pressed="true"] {
+  background: var(--se-lav);
+  border-color: #aa93df;
+}
+
+.inspector:focus-visible,
+.close:focus-visible,
+.marking button:focus-visible {
+  outline: 2px solid var(--editorial-violet);
+  outline-offset: 2px;
+}
+
+.state {
+  justify-self: start;
+  padding: 0.15rem 0.4rem;
+  color: var(--se-state-ink);
+  background: var(--se-state-fill);
+  border-radius: 0.2rem;
+  font-weight: 700;
+}
+
+.relations {
+  grid-area: relations;
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--editorial-line);
+}
+
+.relations h3, .relations p { margin: 0; }
+.relations h3, .marking legend { font-size: inherit; font-weight: 750; }
+.relations ul { margin: 0.2rem 0 0; padding-inline-start: 1rem; }
+.blocking { margin-top: 0.25rem; color: #713a42; }
+.blocking p { font-weight: 700; }
+.relations .dependents { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0; list-style: none; }
+.dependents li { padding: 0.14rem 0.4rem; background: #e8efcf; border-radius: 0.2rem; }
+
+.marking {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.2rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--editorial-line);
+}
+
+.marking legend { padding: 0 0.25rem 0 0; }
+.marking button { padding-inline: 0.55rem; font: inherit; font-weight: 700; }
+.marking button:disabled { opacity: 0.52; cursor: default; }
+
+@media (max-width: 42rem) {
+  .inspector {
+    grid-template-columns: minmax(5rem, 6.25rem) minmax(0, 1fr) auto;
+    grid-template-areas: "figure info close" "relations relations relations" "actions actions actions";
+    gap: 0.5rem;
+    padding: 0.55rem;
+  }
+
+  .heading h2 { font-size: 1.05rem; }
+  .relations { padding: 0.5rem 0 0; border: 0; border-top: 1px solid var(--editorial-line); }
+}

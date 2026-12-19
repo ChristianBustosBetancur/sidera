@@ -1,10 +1,7 @@
 "use client";
 
 import type { VersionCourseId } from "@sidera/curriculum-domain";
-import {
-  deriveVersionCourseState,
-  type DerivedCourseState,
-} from "@sidera/curriculum-engine";
+import type { DerivedCourseState } from "@sidera/curriculum-engine";
 import { historicalComputing, programs, type AcademicProgramData } from "../lib/programs";
 import {
   type CSSProperties,
@@ -14,7 +11,6 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useReducer,
   useRef,
   useState,
 } from "react";
@@ -40,15 +36,16 @@ import {
   resolveNodeProminence,
   resolveFilterMatchHighlight,
 } from "../lib/explorer-filters";
-import { type Mark, useTrajectory } from "../lib/trajectory";
+import { useTrajectory } from "../lib/trajectory";
 import styles from "./explorar-view.module.css";
+import editorial from "./editorial-view.module.css";
+import { CourseInspector, courseStateLabels, revealCourseInspector } from "./course-inspector";
 import { useDisplayMode } from "../lib/display-mode";
-import { CourseDetails, GraphViewport, useMobileGraph, type GraphCameraHandle } from "../lib/graph-viewport";
-import { initialMobileDetail, mobileDetailReducer } from "../lib/mobile-detail-state";
+import { GraphViewport, useMobileGraph, type GraphCameraHandle } from "../lib/graph-viewport";
 import { ScrollToTop } from "../lib/scroll-to-top";
 
 function createExplorerView(data: AcademicProgramData) {
-const { snapshot, coursesById, versionCoursesById, groupingsById, blockingReasons, requirementLines } = data;
+const { snapshot, coursesById, versionCoursesById, groupingsById } = data;
 /* Cuántas sugerencias se ofrecen bajo el buscador. Suficientes para elegir sin
    convertir el desplegable en una segunda lista del plan. */
 const MAX_SUGGESTIONS = 8;
@@ -108,41 +105,6 @@ type Relevance =
   | "unrelated";
 
 const DRAG_THRESHOLD = 5;
-/* Margen mínimo entre el panel arrastrado y el borde del viewport. */
-const PANEL_EDGE_MARGIN = 8;
-/* Franja del panel que siempre queda dentro del viewport por abajo, para que
-   su cabecera —y con ella el botón de cierre— nunca sea inalcanzable. */
-const PANEL_MIN_VISIBLE = 56;
-
-type PanelOffset = { x: number; y: number };
-type PanelBase = { left: number; top: number; right: number };
-
-/* El offset es un delta sobre la posición que fija el CSS (`top`/`right` en
-   clamp responsive), nunca una posición absoluta: así el panel conserva su
-   anclaje inicial y basta con no aplicar el transform para que el bottom sheet
-   de tablet/móvil quede intacto. */
-function clampPanelOffset(offset: PanelOffset, base: PanelBase): PanelOffset {
-  const minX = PANEL_EDGE_MARGIN - base.left;
-  const maxX = window.innerWidth - PANEL_EDGE_MARGIN - base.right;
-  const minY = PANEL_EDGE_MARGIN - base.top;
-  const maxY =
-    window.innerHeight - PANEL_EDGE_MARGIN - PANEL_MIN_VISIBLE - base.top;
-  /* Si el panel no cabe a lo ancho, `maxX < minX` y este orden deja fijo el
-     borde izquierdo: preferimos perder el derecho antes que el inicio del
-     texto. */
-  return {
-    x: Math.max(minX, Math.min(maxX, offset.x)),
-    y: Math.max(minY, Math.min(maxY, offset.y)),
-  };
-}
-
-const stateLabels: Record<DerivedCourseState, string> = {
-  AVAILABLE: "Disponible",
-  BLOCKED: "Bloqueada",
-  COMPLETED: "Completada",
-  IN_PROGRESS: "En curso",
-};
-
 function canvasGeometry(layout: ExplorerLayout) {
   const horizontalPadding = 5;
   const topPadding = 6;
@@ -188,19 +150,19 @@ function incomingCounts(): ReadonlyMap<VersionCourseId, number> {
 const outgoingById = outgoingCounts();
 const incomingById = incomingCounts();
 const STEM_LENGTH_REM = 2.4;
+const MEDALLION_RADIUS_REM = EXPLORER_NODE_DIAMETER_REM * 0.375;
 
 function edgePath(edge: CourseEdge, variant: Variant): string | undefined {
   const layout = layouts[variant];
   const start = pointFor(layout, variant, edge.sourceId);
   const end = pointFor(layout, variant, edge.targetId);
   if (!start || !end) return undefined;
-  const sourceRadius = EXPLORER_NODE_DIAMETER_REM / 2;
   const branches = (outgoingById.get(edge.sourceId) ?? 0) > 1;
   /* Si el destino es una reconvergencia, la arista termina donde arranca su
      stem de entrada, para que las ramas se junten antes de tocar el nodo. */
   const converges = (incomingById.get(edge.targetId) ?? 0) > 1;
-  const startY = start.y + sourceRadius + (branches ? STEM_LENGTH_REM : 0);
-  const endY = end.y - sourceRadius - (converges ? STEM_LENGTH_REM : 0);
+  const startY = start.y + MEDALLION_RADIUS_REM + (branches ? STEM_LENGTH_REM : 0);
+  const endY = end.y - MEDALLION_RADIUS_REM - (converges ? STEM_LENGTH_REM : 0);
   const curveY = startY + (endY - startY) * 0.52;
   return `M ${start.x} ${startY} C ${start.x} ${curveY}, ${end.x} ${curveY}, ${end.x} ${endY}`;
 }
@@ -209,7 +171,7 @@ function edgePath(edge: CourseEdge, variant: Variant): string | undefined {
 function stemPath(sourceId: VersionCourseId, variant: Variant): string | undefined {
   const point = pointFor(layouts[variant], variant, sourceId);
   if (!point) return undefined;
-  const startY = point.y + EXPLORER_NODE_DIAMETER_REM / 2;
+  const startY = point.y + MEDALLION_RADIUS_REM;
   return `M ${point.x} ${startY} L ${point.x} ${startY + STEM_LENGTH_REM}`;
 }
 
@@ -223,7 +185,7 @@ function entryStemPath(
 ): string | undefined {
   const point = pointFor(layouts[variant], variant, targetId);
   if (!point) return undefined;
-  const endY = point.y - EXPLORER_NODE_DIAMETER_REM / 2;
+  const endY = point.y - MEDALLION_RADIUS_REM;
   return `M ${point.x} ${endY - STEM_LENGTH_REM} L ${point.x} ${endY}`;
 }
 
@@ -390,13 +352,17 @@ function Branches({
              requisito esté satisfecho, solo que esa materia está cursándose. */
           const active = sourceState === "IN_PROGRESS";
           return path ? (
-            <path
-              key={`${edge.sourceId}-${edge.targetId}-${edge.type}`}
-              d={path}
-              className={`${styles[edge.type.toLowerCase()]} ${styles[relevance]} ${satisfied ? styles.satisfied : ""} ${active ? styles.active : ""}`}
-              data-source={edge.sourceId}
-              data-target={edge.targetId}
-            />
+            <g key={`${edge.sourceId}-${edge.targetId}-${edge.type}`}>
+              <path
+                d={path}
+                className={`${styles[edge.type.toLowerCase()]} ${styles[relevance]} ${satisfied ? styles.satisfied : ""} ${active ? styles.active : ""}`}
+                data-source={edge.sourceId}
+                data-target={edge.targetId}
+              />
+              {edge.type === "PREREQUISITE" && (relevance === "prerequisite" || relevance === "unlock") && (
+                <path d={path} pathLength={100} className={editorial.edgeFlow} />
+              )}
+            </g>
           ) : null;
         })}
       </g>
@@ -427,19 +393,16 @@ function useResponsiveVariant(): Variant {
 }
 
 function ProgramExplorerView() {
-  const { trajectory, states, markCourse, evaluationContext } = useTrajectory();
+  const { states } = useTrajectory();
   const { fullView } = useDisplayMode();
   const screenVariant = useResponsiveVariant();
   const variant = fullView ? "desktop" : screenVariant;
-  const [detailState, dispatchDetail] = useReducer(mobileDetailReducer, initialMobileDetail);
-  const selectedId = detailState.selectedId;
+  const [selectedId, setSelectedId] = useState<VersionCourseId | null>(null);
   const mobileCamera = useMobileGraph();
   const cameraRef = useRef<GraphCameraHandle>(null);
-  const setSelectedId = useCallback((id: VersionCourseId | null) => dispatchDetail({ type: "select", id }), []);
   const focus = useMemo(() => buildFocusContext(selectedId), [selectedId]);
   const regionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const closeDetails = () => mobileCamera ? dispatchDetail({ type: "close" }) : setSelectedId(null);
   const hasUserMovedRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
   const dragStateRef = useRef<{
@@ -579,15 +542,9 @@ function ProgramExplorerView() {
     if (overflowLeft > 0) region.scrollLeft -= overflowLeft;
     else if (overflowRight > 0) region.scrollLeft += overflowRight;
 
-    const mobile = window.matchMedia("(max-width: 64rem)").matches;
-    const chromeHeight = mobile
-      ? Array.from(document.querySelectorAll<HTMLElement>("[data-sticky-chrome]"))
-          .reduce((height, element) => height + element.getBoundingClientRect().height, 0)
-      : 0;
-    const sheet = mobile ? document.querySelector<HTMLElement>(`aside.${styles.detail}`) : null;
-    const visibleBottom = sheet ? sheet.getBoundingClientRect().top : window.innerHeight;
+    const chromeHeight = document.querySelector("[data-sticky-chrome]")?.getBoundingClientRect().height ?? 0;
     const overflowTop = chromeHeight + margin - nodeBox.top;
-    const overflowBottom = nodeBox.bottom - (visibleBottom - margin);
+    const overflowBottom = nodeBox.bottom - (window.innerHeight - margin);
     if (overflowTop > 0) window.scrollBy(0, -overflowTop);
     else if (overflowBottom > 0) window.scrollBy(0, overflowBottom);
   }, [mobileCamera]);
@@ -648,110 +605,7 @@ function ProgramExplorerView() {
        el panel de detalle que el usuario está leyendo. */
   };
 
-  /* Arrastre del panel de detalle. Solo desktop: en táctil manda el bottom
-     sheet y su scroll nativo. El offset se descarta al cambiar de selección,
-     así que al reabrir el panel vuelve a su anclaje inicial (no se persiste). */
-  const panelRef = useRef<HTMLElement>(null);
-  const [panelOffset, setPanelOffset] = useState<PanelOffset>({ x: 0, y: 0 });
-  const [isPanelDragging, setIsPanelDragging] = useState(false);
-  const panelDragRef = useRef<{
-    pointerId: number;
-    handle: Element;
-    startX: number;
-    startY: number;
-    origin: PanelOffset;
-    base: PanelBase;
-  } | null>(null);
-
-  useEffect(() => {
-    setPanelOffset({ x: 0, y: 0 });
-  }, [selectedId]);
-
-  /* Reencuadre al cambiar el viewport: sin esto, un panel movido al borde
-     derecho quedaría fuera de pantalla al estrechar la ventana. El listener
-     vive solo mientras hay panel abierto en desktop. */
-  useEffect(() => {
-    if (screenVariant !== "desktop" || !selectedId) return;
-    const handleResize = () => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      setPanelOffset((current) => {
-        if (current.x === 0 && current.y === 0) return current;
-        const rect = panel.getBoundingClientRect();
-        return clampPanelOffset(current, {
-          left: rect.left - current.x,
-          top: rect.top - current.y,
-          right: rect.right - current.x,
-        });
-      });
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [screenVariant, selectedId]);
-
-  const handlePanelPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.pointerType === "touch" || screenVariant !== "desktop" || event.button !== 0) return;
-    /* Superficie arrastrable = todo el panel MENOS dos cosas: los controles
-       —que conservan su gesto propio— y los bloques marcados `data-no-drag`,
-       que son texto de contenido donde seleccionar y copiar importa más que
-       mover la ventana. El scroll del panel es de rueda, un evento ajeno a
-       Pointer Events, así que ampliar la superficie no lo afecta. */
-    if (
-      event.target instanceof Element &&
-      event.target.closest(
-        "button, a, input, select, textarea, [role='button'], [contenteditable], [data-no-drag]",
-      )
-    ) {
-      return;
-    }
-    const panel = panelRef.current;
-    if (!panel) return;
-    const rect = panel.getBoundingClientRect();
-    panelDragRef.current = {
-      pointerId: event.pointerId,
-      handle: event.currentTarget,
-      startX: event.clientX,
-      startY: event.clientY,
-      origin: panelOffset,
-      /* Caja del panel sin el transform vigente: la referencia estable contra
-         la que se clampea durante todo el gesto. */
-      base: {
-        left: rect.left - panelOffset.x,
-        top: rect.top - panelOffset.y,
-        right: rect.right - panelOffset.x,
-      },
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setIsPanelDragging(true);
-    /* El pan del lienzo no debe ver este gesto. */
-    event.stopPropagation();
-  };
-
-  const handlePanelPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
-    const drag = panelDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    event.stopPropagation();
-    event.preventDefault();
-    setPanelOffset(
-      clampPanelOffset(
-        {
-          x: drag.origin.x + event.clientX - drag.startX,
-          y: drag.origin.y + event.clientY - drag.startY,
-        },
-        drag.base,
-      ),
-    );
-  };
-
-  const finishPanelDrag = (event: ReactPointerEvent<HTMLElement>) => {
-    const drag = panelDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    panelDragRef.current = null;
-    if (drag.handle.hasPointerCapture(event.pointerId)) {
-      drag.handle.releasePointerCapture(event.pointerId);
-    }
-    setIsPanelDragging(false);
-  };
+  const inspectorRef = useRef<HTMLElement>(null);
 
   /* Centrar el encuadre sobre el canvas sin relayout. Vista completa aplica
      la escala medida antes de centrar; Vista móvil conserva el inicio lateral
@@ -845,43 +699,12 @@ function ProgramExplorerView() {
     ? coursesById.get(selectedVersionCourse.courseId)
     : undefined;
   const selectedState = selectedId ? states.get(selectedId) ?? "BLOCKED" : undefined;
-  const selectedMark: Mark =
-    selectedState === "COMPLETED" || selectedState === "IN_PROGRESS"
-      ? selectedState
-      : "UNMARKED";
-  const selectedRequirements = selectedVersionCourse?.requirements
-    ? requirementLines(selectedVersionCourse.requirements)
-    : [];
-  const selectedEvaluation =
-    selectedVersionCourse && selectedState === "BLOCKED"
-      ? deriveVersionCourseState(
-          selectedVersionCourse.id,
-          evaluationContext,
-          trajectory,
-        )
-      : undefined;
-  const reasons =
-    selectedEvaluation?.state === "BLOCKED" &&
-    selectedEvaluation.eligibility.requirementEvaluation
-      ? blockingReasons(selectedEvaluation.eligibility.requirementEvaluation)
-      : [];
-  /* Dependientes DIRECTOS: materias que esta desbloquea de forma inmediata.
-     No se muestra transitividad como si fuera requisito inmediato. */
-  const directDependents = selectedId
-    ? graph.edges
-        .filter((edge) => edge.sourceId === selectedId)
-        .map((edge) => versionCoursesById.get(edge.targetId))
-        .flatMap((course) => {
-          if (!course) return [];
-          const name = coursesById.get(course.courseId)?.name;
-          return name ? [{ id: course.id, name }] : [];
-        })
-    : [];
-
-  const canvasStyle: CSSProperties = {
+  const canvasStyle = {
     width: `${geometry[variant].width}rem`,
     height: `${geometry[variant].height}rem`,
-  };
+    "--medallion-radius": `${MEDALLION_RADIUS_REM}rem`,
+    "--node-slot-radius": `${EXPLORER_NODE_DIAMETER_REM / 2}rem`,
+  } satisfies CSSProperties & Record<"--medallion-radius" | "--node-slot-radius", string>;
 
   /* JERARQUÍA VISUAL, en este orden estricto:
        1. selección / foco  — manda siempre;
@@ -914,15 +737,24 @@ function ProgramExplorerView() {
   );
 
   return (
-    <main data-program={data.id} className={styles.page} onKeyDown={(event) => {
+    <main data-program={data.id} className={`${styles.page} ${editorial.scope}`} onKeyDown={(event) => {
       if (event.key === "Escape") setSelectedId(null);
     }}>
       <header className={styles.header}>
-        <div>
-          <p>Mapa curricular interactivo</p>
-          <h1>Trayectoria Curricular</h1>
-        </div>
+        <h1 className={editorial.title}>Trayectoria <em>Curricular</em></h1>
       </header>
+
+      {selectedVersionCourse && selectedState && (
+        <CourseInspector
+          panelRef={inspectorRef}
+          data={data}
+          course={selectedVersionCourse}
+          state={selectedState}
+          edges={graph.edges}
+          titleId="explorer-course-title"
+          onClose={() => setSelectedId(null)}
+        />
+      )}
 
       <section className={styles.instructions} aria-label="Cómo usar el árbol">
         <p>
@@ -948,6 +780,7 @@ function ProgramExplorerView() {
             Alcance futuro
           </li>
         </ul>
+        {selectedId && !mobileCamera ? <button type="button" onClick={() => revealCourseInspector(inspectorRef.current)} aria-label={`Ver ficha de ${selectedCourse?.name ?? selectedVersionCourse?.academicCode}`}>Ver ficha</button> : null}
         {selectedId ? (
           <button type="button" onClick={() => setSelectedId(null)}>
             Salir del foco
@@ -1072,7 +905,7 @@ function ProgramExplorerView() {
                       setStateFilter((current) => toggleInSet(current, state))
                     }
                   />
-                  {stateLabels[state]}
+                  {courseStateLabels[state]}
                 </label>
               ))}
             </div>
@@ -1151,7 +984,7 @@ function ProgramExplorerView() {
         <div className={styles.workspace}>
           <GraphViewport
             mobile={mobileCamera} fullView={fullView} frame="desktop-window" cameraRef={cameraRef} regionRef={regionRef} contentRef={canvasRef}
-            details={selectedId ? <button type="button" onClick={() => dispatchDetail({ type: "open" })} aria-label={`Ver ficha de ${selectedCourse?.name ?? selectedVersionCourse?.academicCode}`}>Ver ficha</button> : null}
+            details={selectedId ? <button type="button" onClick={() => revealCourseInspector(inspectorRef.current)} aria-label={`Ver ficha de ${selectedCourse?.name ?? selectedVersionCourse?.academicCode}`}>Ver ficha</button> : null}
             className={`${styles.treeRegion} ${isDragging ? styles.dragging : ""}`}
             aria-label="Árbol curricular"
             onPointerDown={handlePointerDown}
@@ -1206,7 +1039,7 @@ function ProgramExplorerView() {
                       className={`${styles.node} ${selected ? styles.selected : ""}`}
                       onClick={() => setSelectedId(selected ? null : versionCourse.id)}
                       aria-pressed={selected}
-                      aria-label={`${course?.name ?? versionCourse.academicCode}. ${stateLabels[state]}.${
+                      aria-label={`${course?.name ?? versionCourse.academicCode}. ${courseStateLabels[state]}.${
                         frontier.has(versionCourse.id)
                           ? ` ${frontierLabels[frontier.get(versionCourse.id)!]}.`
                           : ""
@@ -1235,92 +1068,7 @@ function ProgramExplorerView() {
             </div>
           </GraphViewport>
 
-          {selectedVersionCourse && selectedCourse && selectedState && (!mobileCamera || detailState.detailOpen) ? (
-            <CourseDetails mobile={mobileCamera} onClose={closeDetails}>
-            <aside
-              data-grouping={selectedVersionCourse.groupingId}
-              ref={panelRef}
-              className={`${styles.detail} ${isPanelDragging ? styles.panelDragging : ""}`}
-              role="dialog"
-              aria-modal={mobileCamera}
-              aria-labelledby="explorer-course-title"
-              tabIndex={-1}
-              style={
-                screenVariant === "desktop" && (panelOffset.x !== 0 || panelOffset.y !== 0)
-                  ? { transform: `translate(${panelOffset.x}px, ${panelOffset.y}px)` }
-                  : undefined
-              }
-              onPointerDown={handlePanelPointerDown}
-              onPointerMove={handlePanelPointerMove}
-              onPointerUp={finishPanelDrag}
-              onPointerCancel={finishPanelDrag}
-            >
-              <div className={styles.mobileDetailHeader}>
-                <button
-                  type="button"
-                  className={styles.detailClose}
-                  onClick={closeDetails}
-                  aria-label="Cerrar detalle"
-                >
-                  <span aria-hidden="true">×</span>
-                </button>
-                {/* Cabecera: no monopoliza el arrastre —el panel entero es
-                    agarrable— pero sí lleva el grip que lo hace descubrible. */}
-                <div className={styles.detailHandle}>
-                  <p className={styles.eyebrow}>Materia seleccionada</p>
-                  <h2 id="explorer-course-title">{selectedCourse.name}</h2>
-                  <p className={styles.detailCode}>{selectedVersionCourse.academicCode}</p>
-                </div>
-              </div>
-              <div>
-                <dl data-no-drag>
-                  <div><dt>Estado</dt><dd>{stateLabels[selectedState]}</dd></div>
-                  <div><dt>Créditos</dt><dd>{selectedVersionCourse.credits}</dd></div>
-                  <div>
-                    <dt>Agrupación</dt>
-                    <dd>{groupingsById.get(selectedVersionCourse.groupingId)?.name}</dd>
-                  </div>
-                </dl>
-                <div className={styles.requirements} data-no-drag>
-                  <h3>Cómo se desbloquea</h3>
-                  {selectedRequirements.length > 0 ? (
-                    <ul>{selectedRequirements.map((line) => <li key={line}>{line}</li>)}</ul>
-                  ) : (
-                    <p>No tiene requisitos previos.</p>
-                  )}
-                  {reasons.length > 0 ? (
-                    <ul className={styles.blocking}>{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-                  ) : null}
-                </div>
-                <div className={styles.requirements} data-no-drag>
-                  <h3>Qué desbloquea</h3>
-                  {directDependents.length > 0 ? (
-                    <ul>
-                      {directDependents.map((dependent) => (
-                        <li key={dependent.id}>{dependent.name}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>No es requisito directo de ninguna materia.</p>
-                  )}
-                </div>
-                <fieldset className={styles.marking} data-no-drag>
-                  <legend>Registrar avance</legend>
-                  {(["UNMARKED", "IN_PROGRESS", "COMPLETED"] as const).map((mark) => (
-                    <button
-                      type="button"
-                      key={mark}
-                      aria-pressed={selectedMark === mark}
-                      onClick={() => markCourse(selectedVersionCourse.id, mark)}
-                    >
-                      {mark === "UNMARKED" ? "Sin marcar" : mark === "IN_PROGRESS" ? "En curso" : "Completada"}
-                    </button>
-                  ))}
-                </fieldset>
-              </div>
-            </aside>
-            </CourseDetails>
-          ) : null}
+
         </div>
       )}
       <ScrollToTop />
