@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { calculatePlanProgress, deriveVersionCourseState, reconcileTrajectory, type FreeChoiceEntry, type ProgramRecord } from "@sidera/curriculum-engine";
 import { academicRecordsSchema } from "@sidera/curriculum-schema";
 import { emptyAcademicRecords } from "./academic-storage";
-import { needsComputingTransition, previewComputingTransition, repairLegacySharedFacts, transitionProgress } from "./computing-transition";
+import { applyAutomaticComputingTransition, needsComputingTransition, previewComputingTransition, repairLegacySharedFacts, transitionDualConflicts, transitionProgress } from "./computing-transition";
 import { historicalComputing, programs, verifiedShared } from "./programs";
 
 const [cs, math] = [programs[0]!, programs[1]!];
@@ -15,6 +15,70 @@ function fixture(entries: FreeChoiceEntry[]) {
   return { ...emptyAcademicRecords(), activeProgram: math.id, dual: true, originProgram: cs.id, sharedFacts: { "unal:1000004-M": "COMPLETED" as const },
     plans: { [oldId]: record, [math.snapshot.planVersion.id]: { marks: {}, externalCompleted: { "unal:3007744": true } } } };
 }
+
+describe("selección de la transición al cargar", () => {
+  it("abre 2026 sin escribir para quien no tiene historial previo", async () => {
+    const records = emptyAcademicRecords();
+    const persist = vi.fn(async () => true);
+    expect(needsComputingTransition(records)).toBe(false);
+    expect(await applyAutomaticComputingTransition(records, persist)).toEqual({ records, failed: false });
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it("guarda una sola vez un historial sin conflictos y conserva 2024 y la Doble Titulación", async () => {
+    const entry = { ...manual, name: "Otra materia", academicCode: "OTRA" };
+    const records = fixture([entry]);
+    const original = structuredClone(records);
+    const persist = vi.fn(async () => true);
+    const result = await applyAutomaticComputingTransition(records, persist);
+    expect(result.failed).toBe(false);
+    expect(persist).toHaveBeenCalledExactlyOnceWith(result.records);
+    expect(result.records).toMatchObject({
+      ...original,
+      computingTransition2026: true,
+      plans: { ...original.plans, [newId]: {
+        marks: { [id("1000004-M")]: "COMPLETED", [id("1000005-M")]: "IN_PROGRESS" }, freeChoice: [entry],
+      } },
+    });
+    expect(records).toEqual(original);
+    const reloaded = academicRecordsSchema.parse(JSON.parse(JSON.stringify(result.records)));
+    expect((await applyAutomaticComputingTransition(reloaded, persist)).records).toBe(reloaded);
+    expect(persist).toHaveBeenCalledTimes(1);
+  });
+
+  it("conserva el plan de origen si falla la escritura protegida", async () => {
+    const records = fixture([]);
+    const persist = vi.fn(async () => false);
+    const result = await applyAutomaticComputingTransition(records, persist);
+    expect(result.records).toBe(records);
+    expect(result.failed).toBe(true);
+    expect(needsComputingTransition(result.records)).toBe(true);
+  });
+
+  it.each(["código", "nombre", "estado", "Doble Titulación", "hecho compartido"])(
+    "reserva la confirmación si hay una discrepancia por %s",
+    async scenario => {
+      const records = fixture(scenario === "código" ? [manual]
+        : scenario === "nombre" ? [{ ...manual, academicCode: undefined, name: "Análisis de regresión" }] : []);
+      const shared = math.snapshot.versionCourses.find(course => course.academicCode === "1000004-M")!;
+      if (scenario === "estado") records.plans[newId] = {
+        marks: { [id("1000004-M")]: "IN_PROGRESS" }, externalCompleted: {},
+      };
+      if (scenario === "Doble Titulación") records.plans[math.snapshot.planVersion.id]!.marks[shared.id] = "IN_PROGRESS";
+      if (scenario === "hecho compartido") records.plans[oldId]!.marks["unal-cs-2024:1000004-M"] = "IN_PROGRESS";
+
+      const persist = vi.fn(async () => true);
+      expect((await applyAutomaticComputingTransition(records, persist)).records).toBe(records);
+      expect(persist).not.toHaveBeenCalled();
+      const preview = previewComputingTransition(records);
+      if (scenario === "Doble Titulación" || scenario === "hecho compartido") {
+        expect(transitionDualConflicts(preview.next)).toContain(shared.courseId);
+        expect(preview.next.sharedFacts).toEqual(records.sharedFacts);
+      }
+      expect(needsComputingTransition(records)).toBe(true);
+    },
+  );
+});
 
 describe("transición personal al acuerdo 0011", () => {
   it("previsualiza sin escribir, conserva ambas carreras y reabrir no importa dos veces", () => {
