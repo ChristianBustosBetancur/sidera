@@ -1,4 +1,4 @@
-export type Mode = 'blocks'|'exploded'|'helix'|'wave';
+export type Mode = 'helix'|'wave'|'orbit'|'mobius'|'sphere'|'knot';
 export type Preset = 'original'|'playground';
 export interface SpatialConfig {
   completed: number;
@@ -7,8 +7,11 @@ export interface SpatialConfig {
   mode: Mode;
   preset: Preset;
   playing: boolean;
-  visible: boolean;
+  autoCycle: boolean;
+  interval: number;
+  onModeChange?: (mode: Mode, index: number) => void;
 }
+export const MODES: readonly Mode[];
 export function mountSpatial(canvas: HTMLCanvasElement, initial?: Partial<SpatialConfig>): {
   update(next: Partial<SpatialConfig>): void;
   destroy(): void;
