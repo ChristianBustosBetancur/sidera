@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type Ref, type RefObject } from "react";
 import { CameraGesture, frameCamera, revealInCamera, zoomCamera, type Camera, type CameraBounds } from "./graph-camera";
 import type { PanoramaFrame } from "./display-geometry";
+import { observeGraphMotion } from "./graph-motion";
 import styles from "./graph-viewport.module.css";
 
 export function useMobileGraph() {
@@ -31,6 +32,9 @@ export function GraphViewport({ mobile, fullView, frame, cameraRef, regionRef, c
   const initial = useRef(camera);
   const bounds = useRef<CameraBounds | null>(null);
   const gesture = useRef(new CameraGesture());
+  useEffect(() => {
+    if (regionRef.current) return observeGraphMotion(regionRef.current);
+  }, [mobile, regionRef]);
   const apply = useCallback((value: Camera) => {
     const previous = cameraValue.current;
     if (directCamera && previous === value) return;
@@ -138,33 +142,4 @@ export function GraphViewport({ mobile, fullView, frame, cameraRef, regionRef, c
       <div ref={worldRef} className={styles.world} style={{ willChange: directCamera ? "transform" : undefined, transform: `translate(${cameraValue.current.x}px, ${cameraValue.current.y}px) scale(${cameraValue.current.scale})` }}>{children}</div>
     </section>
   </div>;
-}
-
-/** Kept below the existing trajectory confirmation (z-index 300). */
-export function CourseDetails({ mobile, onClose, children }: { mobile: boolean; onClose: () => void; children: ReactNode }) {
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!mobile) return;
-    const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    const previousPadding = document.body.style.paddingRight;
-    const gutter = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.paddingRight = `${parseFloat(getComputedStyle(document.body).paddingRight) + gutter}px`;
-    document.body.style.overflow = "hidden";
-    root.current?.querySelector<HTMLElement>("aside")?.focus({ preventScroll: true });
-    return () => {
-      document.body.style.overflow = previousOverflow; document.body.style.paddingRight = previousPadding;
-      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
-    };
-  }, [mobile]);
-  if (!mobile) return children;
-  return <div className={styles.overlay} onClick={event => { if (event.target === event.currentTarget) onClose(); }} onKeyDown={event => {
-    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); }
-    if (event.key !== "Tab") return;
-    const elements = root.current?.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input:not(:disabled), [tabindex='0']");
-    const first = elements?.[0]; const last = elements?.[elements.length - 1];
-    if (!first || !last) return;
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === root.current?.querySelector("aside"))) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  }}><div className={styles.sheet} ref={root}>{children}</div></div>;
 }

@@ -30,7 +30,7 @@ export function ProgramSelector() {
         ? `Simulando ${program.label} como segunda carrera. Seguimiento conjunto de las asignaturas compartidas; es seguimiento personal, no homologación oficial.`
         : "Seguimiento conjunto de las asignaturas compartidas. Es seguimiento personal, no homologación oficial."}
       className={styles.dualSwitch} disabled={!ready} onClick={toggleDual}>
-      <span className={styles.dualMark} aria-hidden="true">{records.dual ? "✓" : ""}</span>
+      <span className={styles.dualMark} aria-hidden="true" />
       {records.dual ? "Doble Titulación · Vinculada" : "Doble Titulación"}
     </button>
     <p id={dualDescriptionId} className={styles.dualDescription}>

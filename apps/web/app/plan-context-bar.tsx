@@ -46,38 +46,23 @@ export function PlanContextBar() {
   }, [trajectory, program, evaluationContext, freeChoiceEntries]);
 
   return (
-    <section className={styles.bar} aria-label="Contexto y progreso del plan" data-sticky-chrome>
+    <section className={styles.bar} aria-label="Contexto y progreso del plan">
       <ProgramSelector />
       <details className={styles.mobileContext}>
-        <summary>
-          <strong>{snapshot.academicProgram.name}</strong>
-          <span>{`${presentation.completedPercent}%`}</span>
-        </summary>
+        <summary>Acuerdo del plan</summary>
         <p>{snapshot.planVersion.name}</p>
       </details>
       <p className={styles.context}>
         <strong>{snapshot.academicProgram.name}</strong>
         <span aria-hidden="true"> · </span>
-        <span className={styles.planName}>
-          {snapshot.planVersion.name}
-        </span>
+        <span>{snapshot.planVersion.name}</span>
       </p>
 
       <div className={styles.progress}>
-        {/* Texto primero: el progreso se entiende sin ver la barra y sin
-            depender del color. */}
         <p className={styles.credits}>
-          <strong>
-            {presentation.completedCredits} / {presentation.requiredCredits}
-          </strong>{" "}
-          créditos completados
-          {/* En una sola línea: partirlo hacía que JSX emitiera el signo como
-              nodo hermano y el porcentaje se leyera "63 %". */}
-          <span className={styles.percent}>{`${presentation.completedPercent}%`}</span>
+          <strong>{presentation.completedPercent}%</strong>
+          <span>{presentation.completedCredits} / {presentation.requiredCredits} créditos</span>
         </p>
-
-        {/* La barra representa SOLO lo completado. Lo que está en curso se
-            enuncia aparte, nunca dentro del relleno. */}
         <div
           className={styles.track}
           role="progressbar"
@@ -86,19 +71,15 @@ export function PlanContextBar() {
           aria-valuemax={100}
           aria-label={presentation.ariaLabel}
         >
-          <span
-            className={styles.fill}
-            style={{ width: `${presentation.completedPercent}%` }}
-          />
+          <span className={styles.fill} style={{ width: `${presentation.completedRatio * 100}%` }} />
+          {presentation.inProgressCredits > 0 && (
+            <span className={styles.projected} style={{ width: `${presentation.inProgressRatio * 100}%` }} />
+          )}
         </div>
-
-        {/* Si no hay nada en curso el fragmento no se renderiza: un "0 en
-            curso" sería ruido. */}
-        {presentation.inProgressCredits > 0 ? (
-          <p className={styles.inProgress}>
-            {presentation.inProgressCredits} créditos en curso
-          </p>
-        ) : null}
+        <p className={styles.progressLabels}>
+          <span>Completados</span>
+          {presentation.inProgressCredits > 0 && <strong>{presentation.inProgressCredits} en curso</strong>}
+        </p>
       </div>
     </section>
   );

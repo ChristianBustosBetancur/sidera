@@ -8,15 +8,17 @@
    mide posiciones con `getBoundingClientRect`, y sacarlas del flujo alteraría
    ese sistema. `sticky` conserva el flujo y mantiene la navegación a la vista. */
 .shell {
-  /* Altura real de la cabecera táctil, incluido su borde inferior. Se declara
-     aquí, en el ancestro común, para que la barra de contexto pueda anclarse
-     justo debajo sin repetir el número: las custom properties se heredan por
-     el DOM, así que cruza módulos CSS sin acoplarlos. */
-  --app-topbar-height: calc(3.75rem + 1px);
-
   display: flex;
   min-height: 100vh;
   align-items: flex-start;
+  --se-paper: #f5f5ed;
+  --se-surface: #fdfdf8;
+  --se-ink: #17271e;
+  --se-muted: #48564b;
+  --se-line: #ced3c5;
+  --se-lime: #c3e85e;
+  --se-lav: #c6b7f0;
+  background: var(--se-paper);
 }
 
 /* `min-width: 0` es imprescindible: sin él, un hijo flex no baja de su ancho
@@ -55,14 +57,14 @@
   position: sticky;
   top: 0;
   display: flex;
-  width: 14.5rem;
+  width: 11.5rem;
   height: 100vh;
   flex: none;
   flex-direction: column;
   padding: 1rem 0.75rem;
   gap: 0.75rem;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+  background: var(--se-surface);
+  border-right: 1px solid var(--se-line);
   transition: width 160ms ease;
 }
 
@@ -74,8 +76,8 @@
 /* Colapsada, el texto se retira del flujo visual pero SIGUE en el DOM: es el
    nombre accesible de cada enlace, así que no puede sustituirse por un
    `display: none`. */
-.shell[data-collapsed="true"] .navLabel,
-.shell[data-collapsed="true"] .brandName {
+.shell[data-collapsed="true"] .sidebar .navLabel,
+.shell[data-collapsed="true"] .sidebar .brandName {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -84,7 +86,7 @@
   white-space: nowrap;
 }
 
-.shell[data-collapsed="true"] .navLink {
+.shell[data-collapsed="true"] .sidebar .navLink {
   justify-content: center;
   padding-inline: 0;
 }
@@ -96,7 +98,7 @@
   gap: 0.5rem;
 }
 
-.shell[data-collapsed="true"] .brand {
+.shell[data-collapsed="true"] .sidebar .brand {
   padding-inline: 0;
 }
 
@@ -111,31 +113,30 @@
   justify-content: space-between;
   gap: 0.35rem;
   align-items: center;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--se-line);
 }
 
 .brand {
   display: flex;
-  gap: 0.55rem;
   align-items: center;
-  padding: 0.35rem 0.5rem;
-  color: var(--brand);
-  font-size: 1.05rem;
-  font-weight: 850;
-  letter-spacing: 0.01em;
+  gap: 0.38rem;
+  color: var(--se-ink);
+  font: 800 1.56rem/1.2 system-ui, sans-serif;
+  letter-spacing: -0.075rem;
+  white-space: nowrap;
 }
 
 .brandMark {
-  display: grid;
-  width: 1.75rem;
-  height: 1.75rem;
   flex: none;
-  place-items: center;
-  color: #fff;
-  background: var(--brand);
-  border-radius: 0.5rem;
-  font-size: 0.95rem;
-  font-weight: 900;
+  font-size: 1.875rem;
+  line-height: 1;
+  transform: rotate(-13deg);
+  transition: transform 450ms cubic-bezier(.2, .8, .2, 1);
 }
+
+.brand:hover .brandMark { transform: rotate(90deg); }
+.brandDot { color: #779c26; }
 
 .nav {
   display: grid;
@@ -162,7 +163,7 @@
 }
 
 .navLink:hover {
-  background: #eef3f0;
+  background: #e8eddb;
 }
 
 .navIcon {
@@ -174,8 +175,8 @@
 /* Ruta activa: fondo, peso tipográfico Y una barra a la izquierda. Tres
    señales, ninguna dependiente solo del color, además del `aria-current`. */
 .navLink[aria-current="page"] {
-  color: var(--brand);
-  background: var(--brand-soft);
+  color: var(--se-ink);
+  background: var(--se-lime);
   font-weight: 900;
 }
 
@@ -185,12 +186,12 @@
   bottom: 0.45rem;
   left: 0;
   width: 0.2rem;
-  background: var(--brand);
+  background: #779c26;
   border-radius: 99rem;
   content: "";
 }
 
-.shell[data-collapsed="true"] .navLink[aria-current="page"]::before {
+.shell[data-collapsed="true"] .sidebar .navLink[aria-current="page"]::before {
   top: auto;
   bottom: 0.25rem;
   left: 50%;
@@ -227,158 +228,70 @@
   flex: none;
 }
 
-/* ── Cabecera compacta (táctil / tablet) ────────────────────────────────── */
-.topBar {
+.chrome {
   position: sticky;
   z-index: 40;
   top: 0;
-  display: none;
-  /* Fija la altura que anuncia `--app-topbar-height`, de modo que el anclaje de
-     la barra de contexto no pueda desincronizarse del valor real. */
-  min-height: var(--app-topbar-height);
-  gap: 0.6rem;
-  align-items: center;
-  padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) 0.5rem
-    max(0.75rem, env(safe-area-inset-left));
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  background: var(--se-surface);
+  border-bottom: 1px solid var(--se-line);
+  box-shadow: 0 4px 14px #26312107;
 }
 
-.menuButton,
-.drawerClose {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  flex: none;
-  place-items: center;
-  padding: 0;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 0.55rem;
-  cursor: pointer;
-}
-
-.menuButton svg {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-
-.menuButton:hover,
-.drawerClose:hover {
-  background: #eef3f0;
-  border-color: var(--line);
-}
-
-.topBrand {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  color: var(--brand);
-  font-size: 1rem;
-  font-weight: 850;
-}
+.topBar,
+.mobileNav { display: none; }
 
 .viewModeButton {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  margin-left: auto;
   min-height: 2.75rem;
-  padding: 0.4rem 0.65rem;
-  color: #245477;
-  background: #eaf3fc;
-  border: 1px solid #b6cde2;
-  border-radius: 0.6rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
+  padding: 0.4rem 0.6rem;
+  color: var(--se-ink);
+  background: #f2f3e9;
+  border: 1px solid var(--se-line);
+  border-radius: 0.25rem;
+  font: 700 0.8rem/1.25 system-ui, sans-serif;
   cursor: pointer;
 }
 
+.viewModeButton[aria-pressed="true"] { background: var(--se-lav); }
 .viewModeButton svg { width: 1.1rem; height: 1.1rem; flex: none; }
-.viewModeButton:hover { background: #dcecfb; }
-
-.drawerClose {
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
-/* ── Drawer ─────────────────────────────────────────────────────────────── */
-/* Por encima de todo lo que existe en las vistas: paneles de detalle y bottom
-   sheets usan z-index 20, y los menús de la toolbar de /explorar 30. */
-.overlay {
-  position: fixed;
-  z-index: 100;
-  inset: 0;
-  background: rgb(20 30 25 / 42%);
-}
-
-.drawer {
-  position: fixed;
-  z-index: 101;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  width: min(17rem, 82vw);
-  flex-direction: column;
-  padding: 0.75rem max(0.75rem, env(safe-area-inset-left))
-    max(0.75rem, env(safe-area-inset-bottom));
-  gap: 0.75rem;
-  overflow-y: auto;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
-}
-
-.drawer:focus {
-  outline: none;
-}
-
-.drawerHeader {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  align-items: center;
-}
 
 @media (max-width: 64rem) {
-  .shell {
-    --app-topbar-height: calc(3rem + 1px + env(safe-area-inset-top));
-  }
-
-  .sidebar {
-    display: none;
-  }
+  .sidebar { display: none; }
+  .shell { flex-direction: column; align-items: stretch; }
+  .content { width: 100%; }
 
   .topBar {
     display: flex;
-    height: var(--app-topbar-height);
-    padding: env(safe-area-inset-top) max(0.75rem, env(safe-area-inset-right)) 0
-      max(0.75rem, env(safe-area-inset-left));
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: max(0.25rem, env(safe-area-inset-top)) 0.75rem 0;
   }
 
-  /* La cabecera pasa a ocupar su propia fila: el shell deja de ser una
-     columna lateral y se apila. */
-  .shell {
-    flex-direction: column;
-    align-items: stretch;
+  .topBar .brand { font-size: 1.25rem; }
+
+  .mobileNav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.13rem 0.6rem 0.35rem;
   }
 
-  .content {
-    width: 100%;
-  }
-
-  .drawer {
-    padding-top: max(0.75rem, env(safe-area-inset-top));
-    overscroll-behavior-y: contain;
+  .mobileNav .navLink {
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.3rem;
+    font-size: 0.8rem;
   }
 }
 
-/* Sin movimiento la navegación conserva toda su semántica: el estado activo se
-   lee por fondo, peso, barra y `aria-current`, y el colapso sigue funcionando
-   —solo deja de interpolarse. */
+@media (max-width: 22rem) {
+  .mobileNav .navIcon { width: 1rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sidebar {
-    transition: none;
-  }
+  .sidebar, .brandMark { transition: none; }
+  .brand:hover .brandMark { transform: rotate(-13deg); }
 }
