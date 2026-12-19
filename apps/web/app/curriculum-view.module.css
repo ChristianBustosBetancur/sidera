@@ -2,55 +2,77 @@
   /* Fondo de la tarjeta de progreso. Vive aquí (y no en `.progressCard`) para
      que el marcador de proyección pueda recortarse con el mismo color sin
      duplicar el valor por programa. */
-  --progress-card-bg: #f8fbf9;
+  --plan-surface: #fbfbf6;
+  --plan-line: #dce0d5;
+  --plan-stage: #e9ecdf;
+  --plan-stage-line: #ccd2c2;
+  --progress-card-bg: var(--plan-stage);
 
   width: min(100% - 2rem, 86rem);
   margin: 0 auto;
-  padding: 2rem 0 5rem;
+  padding: 1.35rem 0 5rem;
+  font-family: "Aptos", "Segoe UI", system-ui, sans-serif;
 }
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 25rem);
-  gap: 2rem;
-  align-items: end;
-  padding: clamp(1.5rem, 4vw, 3.5rem);
-  color: #f7fbf8;
-  background: var(--brand);
-  border-radius: 1.25rem;
+  grid-template-columns: minmax(17rem, 4fr) minmax(0, 6fr);
+  align-items: stretch;
+  background: var(--plan-stage);
+  border: 1px solid var(--plan-stage-line);
+  border-radius: 1rem;
 }
 
-.eyebrow,
-.progressCard p {
-  margin: 0 0 0.45rem;
-  font-size: 0.76rem;
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(1.5rem, 3.5vw, 3.5rem);
+}
+.heroCopy:only-child { grid-column: 1 / -1; }
+
+.eyebrow {
+  margin: 0 0 0.8rem;
+  color: var(--brand);
+  font-size: 0.82rem;
   font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 
 .hero h1 {
   max-width: 48rem;
   margin: 0;
-  font-size: clamp(2rem, 5vw, 4.25rem);
-  line-height: 1.04;
-  text-wrap: balance;
+  font-size: clamp(2rem, 3.5vw, 3.55rem);
+  line-height: 1;
+  letter-spacing: -0.055em;
+  text-wrap: pretty;
+}
+.campus {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--brand);
+  font-size: 0.36em;
+  font-weight: 700;
+  letter-spacing: normal;
 }
 
 .planName {
-  margin: 1rem 0 0;
-  color: #d7e9df;
+  margin: 0.8rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .progressCard {
   display: grid;
   gap: 0.6rem;
-  padding: 1.2rem;
+  max-width: 32rem;
+  margin-top: 1.45rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--plan-stage-line);
   color: var(--ink);
-  background: var(--progress-card-bg, #f8fbf9);
-  border-radius: 0.8rem;
 }
 
+.progressCard h2 { margin: 0; color: var(--brand); font-size: 0.85rem; }
 .progressCard p {
   margin: 0;
 }
@@ -65,7 +87,9 @@
 }
 
 .progressCard .progressText strong {
-  font-size: 1.1rem;
+  font-size: clamp(1.05rem, 1.7vw, 1.4rem);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .progressBar {
@@ -232,38 +256,26 @@
   }
 }
 
-.intro {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 1.5rem 0 2.5rem;
-  padding: 0 0.25rem;
-  color: var(--muted);
-}
-
-.intro p {
-  margin: 0;
-}
-
-.intro p:last-child {
-  flex: none;
-  font-weight: 700;
-}
-
-.introMeta {
-  margin-top: 0.3rem;
-  font-size: 0.82rem;
-}
-
-
 .curriculumTree {
   display: grid;
-  gap: 3.5rem;
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
+.contentTitle {
+  margin: 0;
+  color: var(--brand);
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  letter-spacing: -0.015em;
 }
 
 .component {
   min-width: 0;
+  padding: clamp(0.75rem, 1.5vw, 1.35rem);
+  border: 1px solid var(--plan-line);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--plan-surface) 56%, var(--paper));
 }
+.componentTitle { margin: 0; }
 
 /* El encabezado es un <button> real, así que se le retiran los estilos
    nativos y se conserva exactamente la composición anterior. `width: 100%` y
@@ -274,17 +286,18 @@
   flex-wrap: wrap;
   gap: 0.3rem 1rem;
   align-items: baseline;
-  padding: 0 0 1rem;
+  padding: 0.25rem 0 0.65rem;
   color: inherit;
   background: none;
   border: 0;
-  border-bottom: 2px solid var(--brand);
+  border-bottom: 1px solid var(--plan-stage-line);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.componentHeading:hover h2 {
+.componentHeading:hover .componentName,
+.groupingToggle:hover .groupingName {
   color: var(--brand);
 }
 
@@ -300,7 +313,8 @@
   transition: transform 140ms ease;
 }
 
-.componentHeading[aria-expanded="false"] .componentChevron {
+.componentHeading[aria-expanded="false"] .componentChevron,
+.groupingToggle[aria-expanded="false"] .componentChevron {
   transform: rotate(-90deg);
 }
 
@@ -310,7 +324,7 @@
   white-space: nowrap;
 }
 
-.component > .progressBar {
+.component > div > .progressBar {
   margin-top: 0.8rem;
 }
 
@@ -352,129 +366,144 @@
   line-height: 1.45;
 }
 
-.componentHeading h2 {
+.componentName {
   flex: 1 1 30rem;
   margin: 0;
-  font-size: clamp(1.55rem, 3vw, 2.2rem);
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  font-weight: 750;
   line-height: 1.15;
 }
 
-.componentHeading span,
-.groupingHeading span {
+.componentCredits {
   color: var(--muted);
   font-size: 0.9rem;
   font-weight: 700;
 }
 
 .grouping {
+  --progress-color: var(--group-color, var(--brand));
   min-width: 0;
-  margin-top: 2rem;
+  margin-top: 1.4rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid color-mix(in srgb, var(--progress-color) 60%, var(--plan-line));
 }
 
 .groupingHeading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.4rem 1rem;
-  align-items: baseline;
-  margin-bottom: 1rem;
+  margin: 0 0 0.55rem;
+}
+
+.groupingToggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+.groupingName {
+  color: var(--progress-color);
+  font-size: 1.14rem;
+  font-weight: 750;
 }
 
 .grouping > .progressBar {
   margin: -0.35rem 0 0.85rem;
 }
 
-.groupingHeading h3 {
-  margin: 0;
-  font-size: 1.25rem;
+.grouping .progressTrack {
+  --progress-start: var(--progress-color);
+  --progress-highlight: color-mix(in srgb, var(--progress-color) 72%, #fff);
+  --progress-end: var(--progress-color);
+  --progress-glow: transparent;
 }
 
 .courseGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: 1rem;
+  gap: 0.65rem;
 }
+.courseGrid[hidden] { display: none; }
 
 .courseCard {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 1rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-top: 4px solid #89938c;
-  border-radius: 0.65rem;
+  padding: 0.85rem;
+  background: var(--plan-surface);
+  border: 1px solid var(--plan-line);
+  border-radius: 0.6rem;
 }
 
-.available {
-  border-top-color: #24714f;
+.courseCard[data-state="BLOCKED"] {
+  background: color-mix(in srgb, var(--plan-surface) 50%, var(--paper));
 }
 
-.in_progress {
-  border-top-color: #286ca8;
+.courseHeader {
+  min-width: 0;
 }
 
-.completed {
-  border-top-color: #5b3a8d;
+.courseFigure {
+  display: grid;
+  gap: 0.3rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--plan-line);
 }
 
-.blocked {
-  background: #f0f1ee;
-  border-top-color: #89938c;
-}
-
-.courseTopline,
-.courseFacts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
-  align-items: center;
-}
+.courseFigure > .stateBadge { justify-self: start; }
 
 .code {
-  font-size: 0.82rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.kindBadge,
+.courseTitle {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.courseTitle h5 {
+  margin: 0;
+  min-width: 0;
+  font-size: 1.1rem;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.courseFacts {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
 .stateBadge {
   display: inline-flex;
   align-items: center;
-  min-height: 1.8rem;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.77rem;
-  font-weight: 800;
-  border-radius: 99rem;
-}
-
-.mandatory {
-  color: #f7fbf8;
-  background: var(--brand);
-}
-
-.elective {
-  color: var(--elective);
-  background: var(--elective-soft);
-  border: 1px solid #d1ae5e;
-}
-
-.courseCard h4 {
-  margin: 0.85rem 0 0.7rem;
-  font-size: 1.1rem;
-  line-height: 1.3;
-}
-
-.courseFacts {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.stateBadge {
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 750;
   color: #263029;
   background: #e2e5e2;
 }
+.stateBadge::before {
+  width: 0.4rem;
+  height: 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  content: "";
+}
+.stateBadge[data-state="COMPLETED"]::before,
+.stateBadge[data-state="IN_PROGRESS"]::before { background: currentColor; }
 
 .stateBadge[data-state="AVAILABLE"] {
   color: #174f38;
@@ -494,14 +523,14 @@
 .requirements {
   display: grid;
   gap: 0.35rem;
-  margin: 1rem 0;
+  margin: 0.65rem 0;
   padding-left: 1.2rem;
   color: #3f4a43;
   font-size: 0.86rem;
 }
 
 .noRequirements {
-  margin: 1rem 0;
+  margin: 0.65rem 0;
   color: var(--muted);
   font-size: 0.86rem;
 }
@@ -591,9 +620,9 @@
   gap: 0.4rem 0.75rem;
   align-items: center;
   padding: 0.55rem 0.7rem;
-  background: var(--surface);
-  border: 1px dashed var(--line);
-  border-radius: 0.5rem;
+  background: var(--plan-surface);
+  border: 1px solid var(--plan-line);
+  border-radius: 0.6rem;
 }
 
 .manualItem {
@@ -647,7 +676,7 @@
   cursor: not-allowed;
 }
 
-.manualPrimary {
+.manualFormActions .manualPrimary {
   color: #fff;
   background: var(--brand);
   border-color: var(--brand);
@@ -658,8 +687,8 @@
   gap: 0.3rem;
   width: min(28rem, 100%);
   padding: 0.9rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--plan-surface);
+  border: 1px solid var(--plan-line);
   border-radius: 0.6rem;
 }
 
@@ -765,7 +794,7 @@
   font-size: 0.86rem;
 }
 
-.blockingReasons h5,
+.blockingReasons h6,
 .blockingReasons p,
 .blockingReasons ul {
   margin: 0;
@@ -794,10 +823,10 @@
   min-width: 0;
   min-height: 2.7rem;
   padding: 0.35rem;
-  color: #344039;
-  background: #f5f6f4;
-  border: 1px solid #c8cfca;
-  border-radius: 0.35rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--plan-stage-line);
+  border-radius: 0.4rem;
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
@@ -807,8 +836,15 @@
   border-color: var(--brand);
 }
 
+.groupingToggle:focus-visible,
+.componentHeading:focus-visible,
+.actions button:focus-visible {
+  outline-offset: 3px;
+}
+
 .actions button:disabled {
-  color: #8a918c;
+  color: var(--muted);
+  opacity: 0.72;
   cursor: not-allowed;
 }
 
@@ -820,9 +856,7 @@
 
 @media (min-width: 47.001rem) and (max-width: 64rem) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
-    gap: 1.25rem;
-    padding: 1.5rem;
+    grid-template-columns: minmax(15rem, 4fr) minmax(0, 6fr);
   }
 
   .hero h1 {
@@ -843,26 +877,17 @@
   }
 
   .hero {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-    padding: 1rem;
-    border-radius: 0.8rem;
-  }
-
-  .intro {
-    flex-direction: column;
-    gap: 0.5rem;
-    margin-block: 1rem 1.5rem;
-    font-size: 0.875rem;
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 0.75rem;
   }
 
   .curriculumTree {
-    gap: 2rem;
+    gap: 0.9rem;
   }
 
   .hero h1 {
-    font-size: clamp(1.4375rem, 6vw, 1.75rem);
-    line-height: 1.2;
+    font-size: clamp(1.75rem, 7vw, 2.5rem);
+    line-height: 1.05;
   }
 
   .planName {
@@ -873,7 +898,7 @@
 
   .progressCard {
     gap: 0.5rem;
-    padding: 1rem;
+    margin-top: 1rem;
   }
 
   .componentHeading {
@@ -884,12 +909,8 @@
     padding-bottom: 0.75rem;
   }
 
-  .componentHeading p,
-  .componentHeading h2 {
+  .componentName {
     grid-column: 1;
-  }
-
-  .componentHeading h2 {
     font-size: 1.35rem;
     line-height: 1.25;
   }
@@ -914,7 +935,7 @@
   }
 
   .courseCard {
-    padding: 0.9rem;
+    padding: 0.65rem;
   }
 
   .actions button {
@@ -922,9 +943,13 @@
     font-size: 0.8125rem;
   }
 
-  .courseCard h4,
-  .groupingHeading h3 {
-    overflow-wrap: anywhere;
+  .groupingToggle {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.2rem 0.6rem;
+  }
+
+  .grouping {
+    padding-inline-start: 0.55rem;
   }
 }
 
@@ -936,9 +961,8 @@
 
 .page[data-full-view="true"] { width: 64rem; }
 .page[data-full-view="true"] .courseGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.page[data-full-view="true"] .hero { grid-template-columns: minmax(0, 1fr) 22rem; }
+.page[data-full-view="true"] .hero { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
 .page[data-full-view="true"] .hero h1 { font-size: 2.5rem; }
-.page[data-full-view="true"] .intro { flex-direction: row; }
 
 @media (prefers-reduced-motion: reduce) {
   .progressCompleted,
@@ -960,8 +984,12 @@
    altura, radio, espaciado, proporciones y animaciones vienen de las reglas
    base de arriba. Aquí solo se configura el color: la paleta Vino Editorial
    del programa y el color propio de cada componente/agrupación. */
-.page[data-program="mathematics"] { --progress-card-bg: #F8F7F5; }
-.page[data-program="mathematics"] .planName { color: #eee5e8; }
+.page[data-program="mathematics"] {
+  --plan-surface: #fdf9f7;
+  --plan-line: #e5dcd9;
+  --plan-stage: #efe6e4;
+  --plan-stage-line: #dfcfcd;
+}
 .page[data-program="mathematics"] .progressTrack {
   /* Un único color base por componente/agrupación; de él se derivan el brillo
      y el cierre del degradado para que `progressEnergyFlow` siga siendo
@@ -975,7 +1003,12 @@
   background: #EAE8E5;
 }
 .component[data-component^="unal-mathematics-"] { --progress-color: var(--component-color); }
-.grouping[data-grouping^="unal-mathematics-"] { --progress-color: var(--group-color); }
 .component[data-component^="unal-mathematics-"] .componentHeading { border-color: var(--component-color); }
-.grouping[data-grouping^="unal-mathematics-"] > .groupingHeading { border-inline-start: .25rem solid var(--group-color); padding-inline-start: .6rem; }
-.courseCard[data-grouping^="unal-mathematics-"] { border-top: 4px solid var(--group-color); }
+.page [data-grouping="unal-cs-2024-mathematics"] { --group-color: #2f6aa3; }
+.page [data-grouping="unal-cs-2024-programming"] { --group-color: #84610e; }
+.page [data-grouping="unal-cs-2024-natural-sciences-statistics"] { --group-color: #a83c74; }
+.page [data-grouping="unal-cs-2024-algorithms-computing"] { --group-color: #2e2566; }
+.page [data-grouping="unal-cs-2024-scientific-computing"] { --group-color: #79449d; }
+.page [data-grouping="unal-cs-2024-computer-systems"] { --group-color: #226e77; }
+.page [data-grouping="unal-cs-2024-applied-computing"] { --group-color: #a0441c; }
+.page [data-grouping="unal-cs-2024-degree-work"] { --group-color: #6b2430; }

@@ -25,7 +25,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "Plan",
     icon: (
       <>
-        <path d="M4 5.5h12M4 10h12M4 14.5h8" />
+        <path d="m10 3.5 7 3.8-7 3.8-7-3.8 7-3.8ZM3 10.7l7 3.8 7-3.8M3 14l7 3.8 7-3.8" />
       </>
     ),
   },

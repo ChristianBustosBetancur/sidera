@@ -36,6 +36,41 @@ import { electivesFullNote, freeChoiceOrigins, groupingElectiveStates, originNot
 import { planProgressWithFreeChoice } from "../lib/plan-progress";
 import styles from "./curriculum-view.module.css";
 import { useDisplayMode } from "../lib/display-mode";
+import { SideraSpatial } from "./plan-spatial/sidera-spatial";
+import { CourseObject } from "./course-objects/course-object";
+import { sceneForCourseCode } from "./course-objects/course-scene-codes.mjs";
+import { CatalogObject } from "./course-objects/catalog/catalog-object";
+
+const courseMotifs: Readonly<Record<string, string>> = {
+  "1000004-M": "dy⁄dx",
+  "1000005-M": "∫ f(x) dx",
+  "1000006-M": "∇ f",
+  "1000008-M": "x · y · z",
+  "1000003-M": "Ax = b",
+  "1000007-M": "y′ + py",
+  "3010334": "ℕ ⊂ ℤ",
+  "3010390": "p ⇒ q",
+  "3010435": "f(x) { }",
+  "3007741": "[ a, b, c ]",
+  "3006934": "P(A ∩ B)",
+  "3006929": "μ ± σ",
+  "3006918": "ŷ = a + bx",
+  "3010393": "Σ*",
+  "3010392": "O(n log n)",
+  "3011475": "𝔼[X]",
+  "3006886": "xₙ₊₁",
+  "3010391": "ℝ³",
+  "3006993": "G × H",
+  "3006994": "ε → 0",
+  "3006900": "A … G",
+};
+
+function CollapseChevron() {
+  return <svg className={styles.componentChevron} viewBox="0 0 20 20"
+    fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <path d="M5.5 8 10 12.5 14.5 8" />
+  </svg>;
+}
 
 function createCurriculumView(data: AcademicProgramData) {
 const { snapshot, coursesById, courseReference, blockingReasons, requirementLines, unmodeledComponentsNote } = data;
@@ -175,23 +210,29 @@ function CourseCard({
      nunca queda sin acciones: aunque este plan lo considere bloqueado, el
      estudiante tiene que poder corregirlo desde cualquiera de los dos. */
   const marksAvailable = marksAreAvailable(records, versionCourse.courseId, blocked);
+  const code = versionCourse.academicCode;
+  const sceneKind = sceneForCourseCode(code);
+  const motif = courseMotifs[code];
+  const statusBadge = <span className={styles.stateBadge} data-state={state}>{stateLabels[state]}</span>;
 
   return (
-    <article data-grouping={versionCourse.groupingId} className={`${styles.courseCard} ${styles[state.toLowerCase()]}`}>
-      <div className={styles.courseTopline}>
-        <span className={styles.code}>{versionCourse.academicCode}</span>
-        <span
-          className={`${styles.kindBadge} ${versionCourse.mandatory ? styles.mandatory : styles.elective}`}
-        >
-          {data.groupingsById.get(versionCourse.groupingId)?.completionRequirement ? "Modalidad de grado · elegir una" : versionCourse.mandatory ? "Obligatoria" : "Electiva"}
-        </span>
+    <article data-grouping={versionCourse.groupingId} data-state={state} className={styles.courseCard}>
+      <div className={styles.courseHeader}>
+        <div className={styles.courseTitle}>
+          <span className={styles.code}>{code}</span>
+          <h5>{course?.name ?? "Materia sin nombre"}</h5>
+          <p className={styles.courseFacts}>
+            {versionCourse.credits} créditos
+            {" · "}
+            {data.groupingsById.get(versionCourse.groupingId)?.completionRequirement ? "Modalidad de grado · elegir una" : versionCourse.mandatory ? "Obligatoria" : "Electiva"}
+          </p>
+        </div>
       </div>
-      <h4>{course?.name ?? "Materia sin nombre"}</h4>
-      <div className={styles.courseFacts}>
-        <span>{versionCourse.credits} créditos</span>
-        <span className={styles.stateBadge} data-state={state}>
-          {stateLabels[state]}
-        </span>
+      <div className={styles.courseFigure} data-course-visual={code}>
+        {sceneKind
+          ? <CourseObject key={sceneKind} kind={sceneKind} fallback={motif} />
+          : <CatalogObject key={code} code={code} fallback={motif} />}
+        {statusBadge}
       </div>
 
       {requirementText.length > 0 ? (
@@ -212,7 +253,7 @@ function CourseCard({
 
       {blocked ? (
         <section className={styles.blockingReasons}>
-          <h5>Por qué está bloqueada</h5>
+          <h6>Por qué está bloqueada</h6>
           {blockedReasonText.length > 0 ? (
             <ul>
               {blockedReasonText.map((reason, index) => (
@@ -283,13 +324,19 @@ function GroupingSection({
      orden interno del motor, que no es una afirmación académica. */
   const fullNote = surplus ? electivesFullNote(surplus, courseReference) : undefined;
   const excess = surplus ? surplusNote(surplus) : undefined;
+  const [expanded, setExpanded] = useState(true);
+  const contentId = useId();
 
   return (
     <section data-grouping={grouping.id} className={styles.grouping} aria-labelledby={`grouping-${grouping.id}`}>
-      <div className={styles.groupingHeading}>
-        <h3 id={`grouping-${grouping.id}`}>{grouping.name}</h3>
-        <span>{grouping.requiredCredits} créditos requeridos</span>
-      </div>
+      <h4 id={`grouping-${grouping.id}`} className={styles.groupingHeading}>
+        <button type="button" className={styles.groupingToggle}
+          aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>
+          <span className={styles.groupingName}>{grouping.name}</span>
+          <span className={styles.componentCredits}>{grouping.requiredCredits} créditos requeridos</span>
+          <CollapseChevron />
+        </button>
+      </h4>
       <ProgressBar
         {...satisfiedProgressBarArguments(progress, progress.requiredCredits)}
       />
@@ -298,7 +345,7 @@ function GroupingSection({
           {[excess, fullNote].filter(Boolean).join(" · ")}
         </p>
       ) : null}
-      <div className={styles.courseGrid}>
+      <div id={contentId} className={styles.courseGrid} hidden={!expanded}>
         {versionCourses.map((versionCourse) => (
           <CourseCard
             key={versionCourse.id}
@@ -340,29 +387,21 @@ function ComponentSection({
       {/* El encabezado ENTERO es el control: un objetivo amplio y predecible.
           Como es un `<button>` real, el teclado y los lectores de pantalla
           funcionan sin añadir manejadores propios. */}
-      <button
+      <h3 id={`component-${component.id}`} className={styles.componentTitle}>
+        <button
         type="button"
         className={styles.componentHeading}
         onClick={() => setExpanded((current) => !current)}
         aria-expanded={expanded}
         aria-controls={contentId}
       >
-        <h2 id={`component-${component.id}`}>{component.name}</h2>
+        <span className={styles.componentName}>{component.name}</span>
         <span className={styles.componentCredits}>
           {component.requiredCredits} créditos requeridos
         </span>
-        <svg
-          className={styles.componentChevron}
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M5.5 8 10 12.5 14.5 8" />
-        </svg>
-      </button>
+        <CollapseChevron />
+        </button>
+      </h3>
       {/* `hidden` NO desmonta: los hijos siguen montados en React y presentes
           en el DOM, y es el navegador quien los oculta. Se prefiere así porque
           conserva el estado interno de las tarjetas y evita medir alturas para
@@ -590,13 +629,18 @@ function ProgramCurriculumView() {
     requiredCredits: plan.requiredCredits,
   });
   const counts = courseStateCounts(states);
+  const inProgressCredits = plan.projectedSatisfiedCredits - plan.satisfiedCredits;
+  const programName = snapshot.academicProgram.name;
+  const campus = programName.match(/\s*\(([^)]+)\)$/);
 
   return (
     <main data-program={data.id} className={styles.page} data-full-view={fullView} style={fullView ? { zoom: planScale } : undefined}>
       <header className={styles.hero}>
-        <div>
+        <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>{snapshot.university.name}</p>
-          <h1>{snapshot.academicProgram.name}</h1>
+          <h1>{campus ? programName.slice(0, campus.index) : programName}
+            {campus && <span className={styles.campus}>{campus[1]}</span>}
+          </h1>
           <p className={styles.planName}>
             {snapshot.planVersion.name} ·{" "}
             {planVersionStatus(
@@ -604,41 +648,28 @@ function ProgramCurriculumView() {
               snapshot.planVersion.lifecycle,
             )}
           </p>
+          <section className={styles.progressCard} aria-labelledby="progress-title">
+            <h2 id="progress-title">Progreso académico</h2>
+            <ProgressBar
+              completedCredits={plan.satisfiedCredits}
+              requiredCredits={plan.requiredCredits}
+              completedRatio={plan.requiredCredits > 0 ? plan.satisfiedCredits / plan.requiredCredits : 0}
+              inProgressCredits={inProgressCredits}
+              projection={projection}
+              counts={counts}
+            />
+            {unmodeledNote ? (
+              <p className={styles.unmodeledCreditsNote}>
+                {unmodeledNote.text}
+              </p>
+            ) : null}
+          </section>
         </div>
-        <section className={styles.progressCard} aria-labelledby="progress-title">
-          <p id="progress-title">Progreso académico</p>
-          <ProgressBar
-            completedCredits={plan.satisfiedCredits}
-            requiredCredits={plan.requiredCredits}
-            completedRatio={plan.requiredCredits > 0 ? plan.satisfiedCredits / plan.requiredCredits : 0}
-            inProgressCredits={plan.projectedSatisfiedCredits - plan.satisfiedCredits}
-            projection={projection}
-            counts={counts}
-          />
-          {unmodeledNote ? (
-            <p className={styles.unmodeledCreditsNote}>
-              {unmodeledNote.text}
-            </p>
-          ) : null}
-        </section>
+        <SideraSpatial completed={plan.satisfiedCredits} inProgress={inProgressCredits} total={plan.requiredCredits} />
       </header>
 
-      <div className={styles.intro}>
-        <p>
-          Explora el plan por componente y agrupación. Marca las materias disponibles para ver cómo cambia tu trayectoria.
-        </p>
-        <div>
-          <p>
-            Visualiza prerrequisitos, correquisitos y rutas entre materias
-          </p>
-          <p className={styles.introMeta}>
-            {snapshot.versionCourses.length} materias incluidas en el
-            dataset curado
-          </p>
-        </div>
-      </div>
-
-      <div className={styles.curriculumTree}>
+      <section className={styles.curriculumTree} aria-labelledby="plan-components-title">
+        <h2 id="plan-components-title" className={styles.contentTitle}>Componentes del plan</h2>
         {snapshot.components.map((component) => (
           <ComponentSection
             key={component.id}
@@ -653,7 +684,7 @@ function ProgramCurriculumView() {
             onMark={markCourse}
           />
         ))}
-      </div>
+      </section>
     </main>
   );
 }
