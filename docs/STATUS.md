@@ -1,6 +1,12 @@
 # Estado de Sidera
 
-**Rediseño de Vista Plan.** El propietario aprobó visualmente `feat/interactive-3d-redesign` (base `f878ba0`) y autorizó publicar la rama. La integración en `main` queda a cargo del propietario. La cabecera panorámica conserva sus cuatro geometrías y el progreso real. La vista previa local usa http://localhost:3108/. Queda pendiente medir el rendimiento en el dispositivo físico de referencia.
+**Refinamiento de movimiento** (`feat/spatial-motion-refinement`, base `b08cc5c`). El propietario aprobó el resultado visual y autorizó publicar la rama. Los perfiles de `Sidera_Motion_Update.zip` animan las 105 figuras, incluidos los objetos de los 12 personajes. La cabecera cambia entre seis formas cada cinco segundos de actividad visible y ofrece flechas, puntos y pausa compartida con las tarjetas. Vista previa con recarga automática en http://localhost:3108/. Queda pendiente medir el rendimiento en el dispositivo físico de referencia.
+
+Validación de esta fase: 384 pruebas de Vitest, lint, tipos, build, pruebas del ZIP contra los motores integrados y demo autónoma. Chromium aislado comprobó avance automático, navegación manual, pausa, movimiento reducido, rotación y desplazamiento táctiles, suspensión y conservación del historial.
+
+**Siguiente tarea:** rediseño visual del Mapa de Prerrequisitos. Pendiente de iniciar.
+
+**Rediseño de Vista Plan.** El PR #25 integró el rediseño panorámico, el progreso académico real y el catálogo visual de Computación y Matemáticas.
 
 **Catálogo visual 105.** La cobertura coincide con los 105 códigos vigentes: 12 personajes, 87 esculturas y las seis figuras originales. Las 99 nuevas comparten un runtime Canvas 2D en `apps/web/app/course-objects/catalog/`, cargan cerca del viewport y liberan el búfer fuera de él. Los 36 retratos en `apps/web/public/sidera/portraits/` se solicitan por perspectiva.
 
