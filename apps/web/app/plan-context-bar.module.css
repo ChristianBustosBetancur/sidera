@@ -127,8 +127,7 @@
   }
 
   .context,
-  .percent,
-  .inProgress {
+  .percent {
     display: none;
   }
 
@@ -173,9 +172,11 @@
   }
 
   .progress {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: space-between;
   }
+
+  .inProgress { font-size: 0.73rem; }
 
   .credits {
     white-space: normal;

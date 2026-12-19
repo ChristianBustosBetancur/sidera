@@ -54,9 +54,6 @@ export function PlanContextBar() {
           <span>{`${presentation.completedPercent}%`}</span>
         </summary>
         <p>{snapshot.planVersion.name}</p>
-        {presentation.inProgressCredits > 0 ? (
-          <p>{presentation.inProgressCredits} créditos en curso</p>
-        ) : null}
       </details>
       <p className={styles.context}>
         <strong>{snapshot.academicProgram.name}</strong>
