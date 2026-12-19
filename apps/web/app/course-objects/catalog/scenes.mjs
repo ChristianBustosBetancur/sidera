@@ -5,13 +5,16 @@ const range=n=>Array.from({length:n},(_,i)=>i);
 const lin=(a,b,n)=>range(n).map(i=>lerp(a,b,i/(n-1)));
 const pts=(fn,a=-1.4,b=1.4,n=31)=>lin(a,b,n).map(fn);
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(lerp(v,b[i],t)));
+// The attractor path is invariant: integrate once, move only the selected marker.
+let lorenzPath;
+function getLorenzPath(){if(lorenzPath)return lorenzPath;let x=.1,y=0,z=0,p=[];for(let i=0;i<6900;i++){[x,y,z]=[x+.007*10*(y-x),y+.007*(x*(28-z)-y),z+.007*(x*y-z*8/3)];if(i>900&&i%21===0)p.push([x/15,(z-25)/17,y/22])}return lorenzPath=p}
 const rand=seed=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 export const APPROVED_CHARACTER_CODES=['3010393','3010435','3006993','1000018-M'];
 export function buildScene(code,state={}){
  const value=clamp(state.value??.5,0,1),step=Math.round(value*7),t=state.phase??0,u=2*value-1;
  if(APPROVED_CHARACTER_CODES.includes(code)){
   const k=APPROVED_CHARACTER_CODES.indexOf(code);
-  const s={kind:k,value:Math.round(value*11),turnView:state.turn??Math.round(value*4),curveView:.35+value*.65,phase:t};
+  const s={kind:k,value:Math.round(value*11),turnView:state.turn??Math.round(value*4),curveView:.35+value*.65,phase:t,auto:state.auto??0,gain:state.gain??0};
   return {...companion(s),lines:[],character:true};
  }
  const m=mesh(),lines=[],labels=[],h=[];
@@ -137,7 +140,7 @@ case '3006830':{let shift=step%3-1;for(let k=0;k<2;k++)for(let j=0;j<8;j++)box([
 case '3011075':{for(let k=0;k<3;k++)for(let i=0;i<4;i++)for(let j=0;j<3;j++)if((i+j+k+step)%3!==0||k===2)box([(i-1.5)*.38,(j-1)*.38,(k-1)*.88],.14,(i+j+k)%2?G:N);break}
 case '3006908':{axes();for(let i=0;i<3;i++)path(pts(a=>[.36+(.26+.17*i)*cos(a),.05+(.29+.14*i)*sin(a),0],0,2*pi,34),[G,L,N][i],.034);handle([.36+.60*cos(value*2*pi),.05+.57*sin(value*2*pi),.05]);break}
 case '3006889':{lattice(6,(x,z)=>.10+1.45/(1+value*1.8)*exp(-(3.8-2.7*value)*(x*x+z*z)),(i,j)=>abs(i-2.5)+abs(j-2.5)<2?L:G);break}
-case '3006910':{let x=.1,y=0,z=0,p=[];for(let i=0;i<6900;i++){[x,y,z]=[x+.007*10*(y-x),y+.007*(x*(28-z)-y),z+.007*(x*y-z*8/3)];if(i>900&&i%21===0)p.push([x/15,(z-25)/17,y/22])}wire(p,G,2.25);handle(p[Math.round(value*(p.length-1))],.10);break}
+case '3006910':{let p=getLorenzPath();wire(p,G,2.25);handle(p[Math.round(value*(p.length-1))],.10);break}
 case '3011112':{let p=[[-1,-.65,0],[1,-.65,0],[0,.98,0],[0,0,.45]];graph(p,[[0,1],[1,2],[2,0],[0,3],[1,3],[2,3]],[step%6,(step+2)%6]);p.slice(0,3).forEach((p,i)=>box(p,.29,[G,L,N][i]));break}
 case '3010664':{for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<2;k++)box([(i-1)*.54,(j-1)*.54,(k-.5)*(.54+.3*value)],.21,[G,L,N][(i+j+k)%3]);handle([1.18,.65,0]);beam([.5,.55,0],[1.18,.65,0],.022,I);break}
 case '3010665':{let p=tree(3,1);for(let j=0;j<4;j++)box(add(p[3+j],[0,-.25,0]),[.18,.10,.15],j===step%4?L:N);break}

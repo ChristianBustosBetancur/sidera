@@ -17,18 +17,22 @@ function mesh(){
 }
 function companion(s){
  const m=mesh(),{box,ell,limb}=m,A=C.lime,L=C.lilac,G=C.gray,I=C.ink,x=.93,labels=[],h=[];
- const P=(a,y,z)=>[x+a,y,z], value=s.value, v=Math.round(value);
+ const P=(a,y,z)=>[x+a,y,z], value=s.value, auto=s.auto??0, gain=s.gain??0, v=Math.round(value);let fixedCount=0;
  if(s.kind===0){
    box(P(0,.17,0),[.64,.12,.39],G);box(P(0,.4,0),[.54,.10,.30],I);
-   for(let j=0;j<5;j++){let xx=(j-2)*.25;box(P(xx,.64,.06),[.117,.15,.23],(j+v)%2?A:L);labels.push({p:P(xx,.64,.298),text:String((j+v+Math.floor((j+v)/3))%2)})}
+   // Read head advances while the original tape oscillates by part of a cell.
+   const tick=auto/3.2, cycle=Math.floor(tick), fraction=tick-cycle;
+   const shuttle=.09*gain*Math.sin(Math.PI*2*fraction), word=v+(gain>.5?cycle%12:0);
+   for(let j=0;j<5;j++){let xx=(j-2)*.25+shuttle;box(P(xx,.64,.06),[.117,.15,.23],(j+word)%2?A:L);labels.push({p:P(xx,.64,.298),text:String((j+word+Math.floor((j+word)/3))%2)})}
    for(const a of [-1,1]){ell(P(a*.65,.64,.06),[.10,.23,.23],G,{n:16,m:10});box(P(a*.53,1.07,-.19),[.07,.39,.07],G)}
-   box(P(0,1.43,-.19),[.6,.07,.07],G);box(P(0,1.19,.02),[.19,.20,.18],A);box(P(0,.98,.09),[.105,.12,.12],L);
+   box(P(0,1.43,-.19),[.6,.07,.07],G);box(P(0,1.19,.02),[.19,.20,.18],A);box(P(0,.98-.10*gain*Math.pow(Math.max(0,Math.sin(Math.PI*2*(fraction-.28))),3),.09),[.105,.12,.12],L);
    h.push(P(0,.72,.31));
  } else if(s.kind===1){
    box(P(0,.16,0),[.62,.11,.42],G);box(P(0,.40,-.16),[.52,.15,.16],I);
    // Three punch cards showing different patterns.
    for(let j=0;j<3;j++){
-    const a=(j-1)*.27, yy=.53+j*.17, zz=.28-j*.18;box(P(a,yy+.33,zz),[.43,.31,.036],j===v%3?L:C.cream,p=>rz(p,-.10+j*.08));
+    const tick=auto/2.9, running=(v+Math.floor(tick))%3, pulse=gain*Math.pow(Math.sin(Math.PI*(tick-Math.floor(tick))),2);
+    const a=(j-1)*.27, yy=.53+j*.17+(j===running?.14*pulse:0), zz=.28-j*.18+(j===running?.085*pulse:0);box(P(a,yy+.33,zz),[.43,.31,.036],j===(gain>.5?running:v%3)?L:C.cream,p=>rz(p,-.10+j*.08));
     for(let r=0;r<3;r++)for(let k=0;k<4;k++)if((k*3+r+j+v)%4<2)box(P(a+(k-1.5)*.155,yy+.33+(r-1)*.15,zz+.04),[.043,.049,.01],I)
    }
    box(P(.43,.27,.25),[.13,.11,.13],A);h.push(P(0,.90,.32));
@@ -55,6 +59,7 @@ function companion(s){
       box(fixed,[.055,.055,.055],G);
       a+=theta;pts.push(T(.47*Math.cos(a),.47*Math.sin(a),.05));
    }
+   fixedCount=m.f.length;
    for(let i=0;i<4;i++){limb(pts[i],pts[(i+1)%4],.043,A,.046);limb(pts[i],pts[(i+2)%4],.013,[143,156,116]);}
    for(let i=0;i<4;i++){let q=pts[i];box(q,[.093,.093,.10],i===0?L:A,p=>rz(p,theta));labels.push({p:add(q,[0,.015,.13]),text:'ABCD'[i]});h.push(q)}
    ell(T(0,0,.04),[.10,.10,.085],L,{n:12,m:8});
@@ -87,10 +92,11 @@ function companion(s){
    const mass=.19+.16*k,mc=P(0,Y(0,0)+mass+.055,0);
    ell(mc,[mass,mass,mass],A,{n:24,m:16});
    let a=s.phase*(1.05/(1+k*.3))+.8;let particle=V(orbit*Math.cos(a),orbit*Math.sin(a),.12);
+   fixedCount=m.f.length;
    ell(particle,[.085,.085,.085],L,{n:14,m:9});
    h.push(mc,particle);
  }
- return {f:m.f,labels,h};
+ return {f:m.f,labels,h,fixedCount};
 }
 
 export {mesh,companion,C,add,sub,mul,dot,cross,unit,clamp,lerp,ry,rz};
