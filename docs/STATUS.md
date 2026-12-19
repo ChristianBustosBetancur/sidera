@@ -1,10 +1,12 @@
 # Estado de Sidera
 
+**Unificación editorial** (`feat/editorial-ui-unification`, base `150935d`). Diseño final aprobado por el propietario. Las tres vistas comparten navegación y progreso persistente al desplazar. Mapa y Trayectoria comparten un inspector horizontal con una figura interactiva por selección y animan los prerrequisitos directos en foco. Trayectoria usa medallones mates de 66 px con el área táctil original y sin etiquetas de nivel. Vista Plan conserva las 105 figuras y el carrusel de seis formas.
+
+Validación de cierre: 384 pruebas de Vitest, lint, tipos, build de web y revisión del diff. Chromium aislado verificó ambos programas, el progreso y el inspector, los gestos de cámara en ambos grafos en móvil emulado y la alineación de las conexiones con los medallones reducidos en escritorio y con zoom móvil. Vista previa local en http://localhost:3108/. El propietario gestiona el PR y la integración.
+
 **Refinamiento de movimiento** (`feat/spatial-motion-refinement`, base `b08cc5c`). El propietario aprobó el resultado visual y autorizó publicar la rama. Los perfiles de `Sidera_Motion_Update.zip` animan las 105 figuras, incluidos los objetos de los 12 personajes. La cabecera cambia entre seis formas cada cinco segundos de actividad visible y ofrece flechas, puntos y pausa compartida con las tarjetas. Vista previa con recarga automática en http://localhost:3108/. Queda pendiente medir el rendimiento en el dispositivo físico de referencia.
 
 Validación de esta fase: 384 pruebas de Vitest, lint, tipos, build, pruebas del ZIP contra los motores integrados y demo autónoma. Chromium aislado comprobó avance automático, navegación manual, pausa, movimiento reducido, rotación y desplazamiento táctiles, suspensión y conservación del historial.
-
-**Siguiente tarea:** rediseño visual del Mapa de Prerrequisitos. Pendiente de iniciar.
 
 **Rediseño de Vista Plan.** El PR #25 integró el rediseño panorámico, el progreso académico real y el catálogo visual de Computación y Matemáticas.
 
