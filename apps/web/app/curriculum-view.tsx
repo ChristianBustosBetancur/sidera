@@ -17,7 +17,7 @@ import {
   type StudentTrajectory,
 } from "@sidera/curriculum-engine";
 import { historicalComputing, programs, type AcademicProgramData } from "../lib/programs";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { draftOf, emptyDraft, validateDraft, type FreeChoiceDraft } from "../lib/free-choice-entries";
 import {
   courseStateCounts,
@@ -37,9 +37,9 @@ import { planProgressWithFreeChoice } from "../lib/plan-progress";
 import styles from "./curriculum-view.module.css";
 import { useDisplayMode } from "../lib/display-mode";
 import { SideraSpatial } from "./plan-spatial/sidera-spatial";
-import { CourseObject } from "./course-objects/course-object";
+import { CourseObject, setOriginalCourseMotion } from "./course-objects/course-object";
 import { sceneForCourseCode } from "./course-objects/course-scene-codes.mjs";
-import { CatalogObject } from "./course-objects/catalog/catalog-object";
+import { CatalogObject, setCatalogMotion } from "./course-objects/catalog/catalog-object";
 
 const courseMotifs: Readonly<Record<string, string>> = {
   "1000004-M": "dy⁄dx",
@@ -604,7 +604,7 @@ function FreeChoiceEntries() {
   );
 }
 
-function ProgramCurriculumView() {
+function ProgramCurriculumView({ playing, onToggleMotion }: { playing: boolean; onToggleMotion: () => void }) {
   const { fullView, planScale } = useDisplayMode();
   const { trajectory, states, markCourse, evaluationContext, freeChoiceEntries } = useTrajectory();
 
@@ -665,7 +665,8 @@ function ProgramCurriculumView() {
             ) : null}
           </section>
         </div>
-        <SideraSpatial completed={plan.satisfiedCredits} inProgress={inProgressCredits} total={plan.requiredCredits} />
+        <SideraSpatial completed={plan.satisfiedCredits} inProgress={inProgressCredits} total={plan.requiredCredits}
+          playing={playing} onToggle={onToggleMotion} />
       </header>
 
       <section className={styles.curriculumTree} aria-labelledby="plan-components-title">
@@ -695,6 +696,11 @@ return ProgramCurriculumView;
 const views = new Map([...programs, historicalComputing].map(program => [program.snapshot.planVersion.id, createCurriculumView(program)]));
 export function CurriculumView() {
   const { program } = useTrajectory();
+  const [playing, setPlaying] = useState(true);
+  useEffect(() => {
+    setOriginalCourseMotion(playing);
+    setCatalogMotion(playing);
+  }, [playing]);
   const View = views.get(program.snapshot.planVersion.id)!;
-  return <View />;
+  return <View playing={playing} onToggleMotion={() => setPlaying(value => !value)} />;
 }

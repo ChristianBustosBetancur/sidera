@@ -61,9 +61,22 @@
   font-size: 0.75rem;
   font-weight: 650;
 }
-.toolbar button[aria-pressed="true"] { color: #fff; background: #242721; }
-.toolbar button:hover:not(:disabled):not([aria-pressed="true"]) { border-color: #707666; }
+.toolbar button:hover:not(:disabled) { border-color: #707666; }
 .toolbar button:disabled { opacity: 0.65; }
+.carousel,
+.dots { display: flex; align-items: center; }
+.carousel { width: min(100%, 17rem); }
+.dots { flex: 1; }
+.toolbar .arrow { width: 2.5rem; padding: 0; font-size: 1.3rem; }
+.dots button { flex: 1; display: grid; place-items: center; min-width: 0; padding: 0; }
+.dots button::before {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1px solid #576050;
+  border-radius: 50%;
+  content: "";
+}
+.dots button[aria-pressed="true"]::before { background: #242721; border-color: #242721; }
 .motion { margin-inline-start: 0.25rem; }
 .hint { margin: 0; color: #454b3e; font-size: 0.73rem; text-align: center; }
 

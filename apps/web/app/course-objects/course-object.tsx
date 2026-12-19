@@ -6,6 +6,12 @@ import styles from "./course-object.module.css";
 
 let runtime: SceneRuntime | null = null;
 let subscribers = 0;
+let playing = true;
+
+export function setOriginalCourseMotion(value: boolean) {
+  playing = value;
+  runtime?.setPlaying(value);
+}
 
 export function CourseObject({ kind, fallback }: { kind: CourseSceneId; fallback: string | undefined }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -22,7 +28,7 @@ export function CourseObject({ kind, fallback }: { kind: CourseSceneId; fallback
     const load = () => {
       void import("./course-scenes.mjs").then(({ createCourseSceneRuntime, COURSE_SCENE_SPECS }) => {
         if (!active) return;
-        const shared = runtime ?? (runtime = createCourseSceneRuntime());
+        const shared = runtime ?? (runtime = createCourseSceneRuntime({ playing }));
         try {
           const mounted = shared.mount(target, { kind, onChange: setDetail });
           handle.current = mounted;

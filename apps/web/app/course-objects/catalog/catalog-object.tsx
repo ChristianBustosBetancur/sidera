@@ -6,8 +6,14 @@ import styles from "../course-object.module.css";
 
 let shared: CatalogRuntime | undefined;
 let subscribers = 0;
+let playing = true;
 let nearby: IntersectionObserver | undefined;
 const pending = new Map<Element, () => void>();
+
+export function setCatalogMotion(value: boolean) {
+  playing = value;
+  shared?.setPlaying(value);
+}
 
 function observeNearby(canvas: HTMLCanvasElement, load: () => void) {
   if (typeof IntersectionObserver === "undefined") {
@@ -44,7 +50,7 @@ export function CatalogObject({ code, fallback }: { code: string; fallback?: str
     const stop = observeNearby(element, () => {
       void import("./runtime.mjs").then(({ createCatalogRuntime }) => {
         if (!active) return;
-        const runtime = shared ?? (shared = createCatalogRuntime());
+        const runtime = shared ?? (shared = createCatalogRuntime({ playing }));
         try {
           const mounted = runtime.mount(element, { code });
           subscribers++;
