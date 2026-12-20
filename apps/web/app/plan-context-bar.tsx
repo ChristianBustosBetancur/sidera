@@ -2,7 +2,7 @@
 
 import { planProgressWithFreeChoice } from "../lib/plan-progress";
 import { ProgramSelector } from "../lib/program-selector";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import {
   progressBarPresentation,
 } from "../lib/curriculum-data";
@@ -21,7 +21,7 @@ import styles from "./plan-context-bar.module.css";
    `satisfiedProgressBarArguments` deriva los créditos en curso como la
    diferencia entre ambos, de modo que lo IN_PROGRESS nunca infla el porcentaje
    principal: se comunica aparte. */
-export function PlanContextBar() {
+export function PlanContextBar({ mobileBrand }: { mobileBrand: ReactNode }) {
   const { trajectory, program, evaluationContext, freeChoiceEntries } = useTrajectory();
   const snapshot = program.snapshot;
 
@@ -46,37 +46,38 @@ export function PlanContextBar() {
   }, [trajectory, program, evaluationContext, freeChoiceEntries]);
 
   return (
-    <section className={styles.bar} aria-label="Contexto y progreso del plan">
+    <section className={`${styles.bar} sm-context`} aria-label="Contexto y progreso del plan">
+      <div className="sm-brand-slot" hidden>{mobileBrand}</div>
       <ProgramSelector />
-      <details className={styles.mobileContext}>
+      <details className={`${styles.mobileContext} sm-agreement`}>
         <summary>Acuerdo del plan</summary>
         <p>{snapshot.planVersion.name}</p>
       </details>
-      <p className={styles.context}>
+      <p className={`${styles.context} sm-plan-context`}>
         <strong>{snapshot.academicProgram.name}</strong>
         <span aria-hidden="true"> · </span>
         <span>{snapshot.planVersion.name}</span>
       </p>
 
-      <div className={styles.progress}>
-        <p className={styles.credits}>
+      <div className={`${styles.progress} sm-global`}>
+        <p className={`${styles.credits} sm-credits`}>
           <strong>{presentation.completedPercent}%</strong>
           <span>{presentation.completedCredits} / {presentation.requiredCredits} créditos</span>
         </p>
         <div
-          className={styles.track}
+          className={`${styles.track} sm-progress-track`}
           role="progressbar"
           aria-valuenow={presentation.completedPercent}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label={presentation.ariaLabel}
         >
-          <span className={styles.fill} style={{ width: `${presentation.completedRatio * 100}%` }} />
+          <span className={`${styles.fill} sm-progress-done`} style={{ width: `${presentation.completedRatio * 100}%` }} />
           {presentation.inProgressCredits > 0 && (
             <span className={styles.projected} style={{ width: `${presentation.inProgressRatio * 100}%` }} />
           )}
         </div>
-        <p className={styles.progressLabels}>
+        <p className={`${styles.progressLabels} sm-progress-labels`}>
           <span>Completados</span>
           {presentation.inProgressCredits > 0 && <strong>{presentation.inProgressCredits} en curso</strong>}
         </p>

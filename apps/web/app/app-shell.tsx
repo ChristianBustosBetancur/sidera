@@ -3,7 +3,7 @@
 import { useTrajectory } from "../lib/trajectory";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./app-shell.module.css";
 import { PlanContextBar } from "./plan-context-bar";
 import { useDisplayMode } from "../lib/display-mode";
@@ -79,6 +79,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { fullView, toggle } = useDisplayMode();
   const pathname = usePathname() ?? "/";
   const [collapsed, setCollapsed] = useState(false);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const chromeRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const shell = shellRef.current;
+    const chrome = chromeRef.current;
+    if (!shell || !chrome) return;
+    const measure = () => shell.style.setProperty("--sm-header-height", `${chrome.offsetHeight}px`);
+    const observer = new ResizeObserver(measure);
+    observer.observe(chrome);
+    measure();
+    return () => observer.disconnect();
+  }, []);
   const navLinks = (compact = false) =>
     NAV_ITEMS.map((item) => {
       const active = isActiveRoute(pathname, item.href);
@@ -111,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
 
   return (
-    <div data-program={program.id} className={styles.shell} data-collapsed={collapsed ? "true" : undefined}>
+    <div ref={shellRef} data-se="" data-se-mobile="" data-program={program.id} className={styles.shell} data-collapsed={collapsed ? "true" : undefined}>
       <a className={styles.skipLink} href="#contenido-principal">
         Saltar al contenido
       </a>
@@ -155,8 +168,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className={styles.content} id="contenido-principal" tabIndex={-1}>
-        <header className={styles.chrome} data-sticky-chrome>
-          <div className={styles.topBar}>
+        <header ref={chromeRef} className={`${styles.chrome} sm-header`} data-sticky-chrome>
+          <div className={`${styles.topBar} sm-legacy-top`}>
             <Brand />
             <button type="button" className={styles.viewModeButton} onClick={toggle} aria-pressed={fullView}>
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
@@ -165,8 +178,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               {fullView ? "Vista móvil" : "Vista completa"}
             </button>
           </div>
-          <PlanContextBar />
-          <nav className={styles.mobileNav} aria-label="Navegación principal">{navLinks(true)}</nav>
+          <PlanContextBar mobileBrand={<Brand />} />
+          <nav className={`${styles.mobileNav} sm-nav`} aria-label="Navegación principal">{navLinks(true)}</nav>
         </header>
         {children}
       </div>

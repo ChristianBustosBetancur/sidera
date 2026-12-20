@@ -25,9 +25,10 @@ import {
 import { useTrajectory } from "../lib/trajectory";
 import styles from "./graph-view.module.css";
 import editorial from "./editorial-view.module.css";
-import { CourseInspector, courseStateLabels, revealCourseInspector } from "./course-inspector";
+import { CourseInspector, MobileGraphSelection, courseStateLabels, revealCourseInspector } from "./course-inspector";
 import { useDisplayMode } from "../lib/display-mode";
 import { canvasPoint } from "../lib/display-geometry";
+import { normalizeSearchText } from "../lib/explorer-filters";
 import { GraphViewport, useMobileGraph, type GraphCameraHandle } from "../lib/graph-viewport";
 import { ScrollToTop } from "../lib/scroll-to-top";
 
@@ -113,7 +114,10 @@ function ProgramGraphView() {
   const { fullView } = useDisplayMode();
   const { states } = useTrajectory();
   const [selectedId, setSelectedId] = useState<VersionCourseId | null>(null);
+  const [search, setSearch] = useState("");
+  const [stateFilter, setStateFilter] = useState("");
   const mobile = useMobileGraph();
+  const compact = useMobileGraph("(max-width: 900px)");
   const cameraRef = useRef<GraphCameraHandle>(null);
   const [edgePositions, setEdgePositions] = useState<EdgePosition[]>([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -124,6 +128,16 @@ function ProgramGraphView() {
   const nodeRefs = useRef(new Map<VersionCourseId, HTMLElement>());
   const dragStateRef = useRef<DragState | null>(null);
   const suppressNextClickRef = useRef(false);
+  const matchingIds = useMemo(() => {
+    const query = normalizeSearchText(search);
+    if (!compact || (!query && !stateFilter)) return null;
+    return new Set(snapshot.versionCourses.filter((course) => {
+      const name = coursesById.get(course.courseId)?.name ?? "";
+      const state = states.get(course.id) ?? "BLOCKED";
+      return (!stateFilter || state === stateFilter)
+        && (!query || normalizeSearchText(`${course.academicCode} ${name}`).includes(query));
+    }).map((course) => course.id));
+  }, [compact, search, stateFilter, states]);
 
   const coursesByGraphLevel = useMemo(() => {
     const result = new Map<number, VersionCourse[]>();
@@ -154,6 +168,19 @@ function ProgramGraphView() {
   const selectedState = selectedId
     ? (states.get(selectedId) ?? "BLOCKED")
     : undefined;
+  const renderInspector = (close: () => void) => selectedVersionCourse && selectedState ? (
+    <CourseInspector
+      panelRef={inspectorRef}
+      data={data}
+      course={selectedVersionCourse}
+      state={selectedState}
+      edges={graph.edges}
+      titleId="course-detail-title"
+      onClose={close}
+      blockUnavailableMarks
+    />
+  ) : null;
+
   const measureEdges = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -257,7 +284,7 @@ function ProgramGraphView() {
 
   return (
     <main
-      className={`${styles.page} ${editorial.scope}`}
+      className={`${styles.page} ${editorial.scope} sm-graph`}
       data-program={data.id}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || selectedId === null) return;
@@ -268,24 +295,13 @@ function ProgramGraphView() {
       {/* Solo el nombre de la herramienta: universidad, acuerdo, procedencia y
           estado del plan ya viven en la barra global de contexto, y la leyenda
           de abajo explica cómo leer el grafo. */}
-      <header className={styles.header}>
+      <header className={`${styles.header} sm-graph-head`}>
         <h1 className={editorial.title}>Mapa de <em>Prerrequisitos</em></h1>
       </header>
 
-      {selectedVersionCourse && selectedState && (
-        <CourseInspector
-          panelRef={inspectorRef}
-          data={data}
-          course={selectedVersionCourse}
-          state={selectedState}
-          edges={graph.edges}
-          titleId="course-detail-title"
-          onClose={() => setSelectedId(null)}
-          blockUnavailableMarks
-        />
-      )}
+      {!compact && renderInspector(() => setSelectedId(null))}
 
-      <section className={styles.controls} aria-label="Leyenda e instrucciones">
+      <section className={`${styles.controls} sm-graph-legend`} aria-label="Leyenda e instrucciones">
         <div className={styles.legend}>
           <span><i className={styles.solidLine} /> Prerrequisito</span>
           <span><i className={styles.dashedLine} /> Correquisito</span>
@@ -308,7 +324,25 @@ function ProgramGraphView() {
         </p>
       </section>
 
-      <div className={styles.graphNavigation}>
+      {compact && (
+        <form role="search" className="sm-search sm-map-search" onSubmit={(event) => {
+          event.preventDefault();
+          const id = matchingIds?.values().next().value;
+          if (!id) return;
+          setSelectedId(id);
+          const node = nodeRefs.current.get(id);
+          if (node) requestAnimationFrame(() => cameraRef.current?.reveal(node));
+        }}>
+          <input type="search" aria-label="Buscar asignatura" placeholder="Buscar asignatura…" value={search} onChange={(event) => { setSearch(event.target.value); setSelectedId(null); }} />
+          <select aria-label="Filtrar por estado" value={stateFilter} onChange={(event) => { setStateFilter(event.target.value); setSelectedId(null); }}>
+            <option value="">Estado</option>
+            {Object.entries(courseStateLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          {matchingIds && <output>{matchingIds.size === 1 ? "1 coincidencia" : `${matchingIds.size} coincidencias`}</output>}
+        </form>
+      )}
+
+      <div className={`${styles.graphNavigation} sm-graph-navigation`}>
         <p className={styles.dragHint}>Arrastra para explorar el grafo.</p>
         {selectedId && !mobile ? <button type="button" onClick={() => revealCourseInspector(inspectorRef.current)} aria-label={`Ver ficha de ${selectedCourse?.name ?? selectedVersionCourse?.academicCode}`}>Ver ficha</button> : null}
         {selectedId ? (
@@ -351,6 +385,12 @@ function ProgramGraphView() {
 
       <div className={styles.graphWorkspace}>
         <GraphViewport
+            compact={compact}
+            selection={selectedVersionCourse && selectedCourse && (
+              <MobileGraphSelection key={selectedVersionCourse.id} name={selectedCourse.name} code={selectedVersionCourse.academicCode} onClear={() => setSelectedId(null)}>
+                {renderInspector}
+              </MobileGraphSelection>
+            )}
           directCamera mobile={mobile} fullView={fullView} frame="all-columns" cameraRef={cameraRef} regionRef={graphRegionRef} contentRef={canvasRef}
           details={selectedId ? <button type="button" onClick={() => revealCourseInspector(inspectorRef.current)} aria-label={`Ver ficha de ${selectedCourse?.name ?? selectedVersionCourse?.academicCode}`}>Ver ficha</button> : null}
           className={`${styles.graphRegion} ${isDragging ? styles.dragging : ""}`}
@@ -397,10 +437,10 @@ function ProgramGraphView() {
               })}
             </svg>
 
-            <div className={styles.columns}>
+            <div className={`${styles.columns} sm-map-columns`}>
               {coursesByGraphLevel.map(([level, versionCourses]) => (
                 <section
-                  className={styles.levelColumn}
+                  className={`${styles.levelColumn} sm-map-column`}
                   key={level}
                   aria-labelledby={`graph-level-${level}`}
                 >
@@ -414,8 +454,9 @@ function ProgramGraphView() {
                         state={states.get(versionCourse.id) ?? "BLOCKED"}
                         selected={selectedId === versionCourse.id}
                         dimmed={
-                          selectedId !== null &&
-                          !relatedIds.has(versionCourse.id)
+                          selectedId !== null
+                            ? !relatedIds.has(versionCourse.id)
+                            : matchingIds !== null && !matchingIds.has(versionCourse.id)
                         }
                         setNodeRef={(element) => {
                           if (element) {

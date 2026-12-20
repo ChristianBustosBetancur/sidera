@@ -39,7 +39,7 @@ import {
 import { useTrajectory } from "../lib/trajectory";
 import styles from "./explorar-view.module.css";
 import editorial from "./editorial-view.module.css";
-import { CourseInspector, courseStateLabels, revealCourseInspector } from "./course-inspector";
+import { CourseInspector, MobileGraphSelection, courseStateLabels, revealCourseInspector } from "./course-inspector";
 import { useDisplayMode } from "../lib/display-mode";
 import { GraphViewport, useMobileGraph, type GraphCameraHandle } from "../lib/graph-viewport";
 import { ScrollToTop } from "../lib/scroll-to-top";
@@ -358,6 +358,8 @@ function Branches({
                 className={`${styles[edge.type.toLowerCase()]} ${styles[relevance]} ${satisfied ? styles.satisfied : ""} ${active ? styles.active : ""}`}
                 data-source={edge.sourceId}
                 data-target={edge.targetId}
+                data-edge-relevance={relevance}
+                data-edge-state={satisfied ? "satisfied" : active ? "active" : undefined}
               />
               {edge.type === "PREREQUISITE" && (relevance === "prerequisite" || relevance === "unlock") && (
                 <path d={path} pathLength={100} className={editorial.edgeFlow} />
@@ -399,6 +401,7 @@ function ProgramExplorerView() {
   const variant = fullView ? "desktop" : screenVariant;
   const [selectedId, setSelectedId] = useState<VersionCourseId | null>(null);
   const mobileCamera = useMobileGraph();
+  const compact = useMobileGraph("(max-width: 900px)");
   const cameraRef = useRef<GraphCameraHandle>(null);
   const focus = useMemo(() => buildFocusContext(selectedId), [selectedId]);
   const regionRef = useRef<HTMLElement>(null);
@@ -527,6 +530,7 @@ function ProgramExplorerView() {
     if (!region || !(node instanceof HTMLElement)) return;
     if (mobileCamera) {
       cameraRef.current?.reveal(node);
+      if (compact && !fullView) return;
       const top = region.getBoundingClientRect().top + window.scrollY;
       const chrome = Array.from(document.querySelectorAll<HTMLElement>("[data-sticky-chrome]")).reduce((sum, element) => sum + element.getBoundingClientRect().height, 0);
       window.scrollTo(0, Math.max(0, top - chrome - 12));
@@ -547,7 +551,7 @@ function ProgramExplorerView() {
     const overflowBottom = nodeBox.bottom - (window.innerHeight - margin);
     if (overflowTop > 0) window.scrollBy(0, -overflowTop);
     else if (overflowBottom > 0) window.scrollBy(0, overflowBottom);
-  }, [mobileCamera]);
+  }, [mobileCamera, compact, fullView]);
 
   /* Elegir una sugerencia usa la MISMA vía que hacer clic en un nodo: selecciona
      y deja que el foco y el panel existentes hagan su trabajo. */
@@ -699,6 +703,18 @@ function ProgramExplorerView() {
     ? coursesById.get(selectedVersionCourse.courseId)
     : undefined;
   const selectedState = selectedId ? states.get(selectedId) ?? "BLOCKED" : undefined;
+  const renderInspector = (close: () => void) => selectedVersionCourse && selectedState ? (
+    <CourseInspector
+      panelRef={inspectorRef}
+      data={data}
+      course={selectedVersionCourse}
+      state={selectedState}
+      edges={graph.edges}
+      titleId="explorer-course-title"
+      onClose={close}
+    />
+  ) : null;
+
   const canvasStyle = {
     width: `${geometry[variant].width}rem`,
     height: `${geometry[variant].height}rem`,
@@ -737,26 +753,16 @@ function ProgramExplorerView() {
   );
 
   return (
-    <main data-program={data.id} className={`${styles.page} ${editorial.scope}`} onKeyDown={(event) => {
+    <main data-program={data.id} className={`${styles.page} ${editorial.scope} sm-graph`} onKeyDown={(event) => {
       if (event.key === "Escape") setSelectedId(null);
     }}>
-      <header className={styles.header}>
+      <header className={`${styles.header} sm-graph-head`}>
         <h1 className={editorial.title}>Trayectoria <em>Curricular</em></h1>
       </header>
 
-      {selectedVersionCourse && selectedState && (
-        <CourseInspector
-          panelRef={inspectorRef}
-          data={data}
-          course={selectedVersionCourse}
-          state={selectedState}
-          edges={graph.edges}
-          titleId="explorer-course-title"
-          onClose={() => setSelectedId(null)}
-        />
-      )}
+      {!compact && renderInspector(() => setSelectedId(null))}
 
-      <section className={styles.instructions} aria-label="Cómo usar el árbol">
+      <section className={`${styles.instructions} sm-graph-legend`} aria-label="Cómo usar el árbol">
         <p>
           Avanza de arriba hacia abajo. Selecciona una materia para revelar sus
           dependencias reales; las líneas punteadas son correquisitos.
@@ -792,7 +798,7 @@ function ProgramExplorerView() {
           que abrir un menú nunca desplaza ni recalcula el lienzo. */}
       <div
         ref={toolbarRef}
-        className={styles.toolbar}
+        className={`${styles.toolbar} sm-search`}
         role="search"
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
@@ -983,6 +989,12 @@ function ProgramExplorerView() {
       ) : (
         <div className={styles.workspace}>
           <GraphViewport
+            compact={compact}
+            selection={selectedVersionCourse && selectedCourse && (
+              <MobileGraphSelection key={selectedVersionCourse.id} name={selectedCourse.name} code={selectedVersionCourse.academicCode} onClear={() => setSelectedId(null)}>
+                {renderInspector}
+              </MobileGraphSelection>
+            )}
             mobile={mobileCamera} fullView={fullView} frame="desktop-window" cameraRef={cameraRef} regionRef={regionRef} contentRef={canvasRef}
             details={selectedId ? <button type="button" onClick={() => revealCourseInspector(inspectorRef.current)} aria-label={`Ver ficha de ${selectedCourse?.name ?? selectedVersionCourse?.academicCode}`}>Ver ficha</button> : null}
             className={`${styles.treeRegion} ${isDragging ? styles.dragging : ""}`}
@@ -1060,6 +1072,7 @@ function ProgramExplorerView() {
                       </span>
                       <strong>{course?.name ?? "Materia sin nombre"}</strong>
                       <small>{versionCourse.academicCode}</small>
+                      <span className="sm-node-state" hidden aria-hidden="true">{courseStateLabels[state]}</span>
                     </button>
                   );
                 })}

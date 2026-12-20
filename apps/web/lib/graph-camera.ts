@@ -12,8 +12,8 @@ export function constrainCamera(camera: Camera, bounds: CameraBounds): Camera {
   return { scale, x: axis(camera.x, bounds.width, bounds.contentWidth, true), y: axis(camera.y, bounds.height, bounds.contentHeight, false) };
 }
 
-export function frameCamera(size: Omit<CameraBounds, "minScale" | "maxScale">, fullView: boolean, frame: PanoramaFrame, rootFontSize: number) {
-  const scale = fullView ? panoramicScale(size.width, size.contentWidth, rootFontSize, frame) : 1;
+export function frameCamera(size: Omit<CameraBounds, "minScale" | "maxScale">, fullView: boolean, frame: PanoramaFrame, rootFontSize: number, pageScale = 1) {
+  const scale = fullView ? panoramicScale(size.width, size.contentWidth, rootFontSize, frame) : pageScale;
   const bounds: CameraBounds = { ...size, minScale: Math.min(scale, size.width / size.contentWidth, size.height / size.contentHeight), maxScale: 3 };
   return { bounds, camera: constrainCamera({ scale, x: frame === "desktop-window" ? (size.width - size.contentWidth * scale) / 2 : 0, y: 0 }, bounds) };
 }
@@ -44,14 +44,14 @@ export class CameraGesture {
     if (this.points.size > 1) this.suppressClick = true;
     this.rebase(camera);
   }
-  move(id: number, point: Point, camera: Camera, bounds: CameraBounds): Camera {
+  move(id: number, point: Point, camera: Camera, bounds: CameraBounds, horizontalOnly = false): Camera {
     if (!this.points.has(id)) return camera;
     this.points.set(id, point);
     const current = [...this.points.values()];
     const first = current[0]; const start = this.origin[0];
     if (!first || !start) return camera;
     if (current.length === 1) {
-      const dx = first.x - start.x; const dy = first.y - start.y;
+      const dx = first.x - start.x; const dy = horizontalOnly ? 0 : first.y - start.y;
       if (!this.suppressClick && Math.hypot(dx, dy) <= 5) return camera;
       this.suppressClick = true;
       return constrainCamera({ ...this.base, x: this.base.x + dx, y: this.base.y + dy }, bounds);

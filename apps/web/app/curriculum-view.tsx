@@ -216,8 +216,8 @@ function CourseCard({
   const statusBadge = <span className={styles.stateBadge} data-state={state}>{stateLabels[state]}</span>;
 
   return (
-    <article data-grouping={versionCourse.groupingId} data-state={state} className={styles.courseCard}>
-      <div className={styles.courseHeader}>
+    <article data-grouping={versionCourse.groupingId} data-state={state} className={`${styles.courseCard} sm-course`}>
+      <div className={`${styles.courseHeader} sm-course-info`}>
         <div className={styles.courseTitle}>
           <span className={styles.code}>{code}</span>
           <h5>{course?.name ?? "Materia sin nombre"}</h5>
@@ -226,21 +226,22 @@ function CourseCard({
             {" · "}
             {data.groupingsById.get(versionCourse.groupingId)?.completionRequirement ? "Modalidad de grado · elegir una" : versionCourse.mandatory ? "Obligatoria" : "Electiva"}
           </p>
+          <span className="sm-card-state" hidden>{statusBadge}</span>
         </div>
       </div>
-      <div className={styles.courseFigure} data-course-visual={code}>
+      <div className={`${styles.courseFigure} sm-course-figure`} data-course-visual={code}>
         <CourseFigure code={code} fallback={motif} />
-        {statusBadge}
+        <span className="sm-desktop-state">{statusBadge}</span>
       </div>
 
       {requirementText.length > 0 ? (
-        <ul className={styles.requirements}>
+        <ul className={`${styles.requirements} sm-requisite`}>
           {requirementText.map((line, index) => (
             <li key={`${line}-${index}`}>{line}</li>
           ))}
         </ul>
       ) : (
-        <p className={styles.noRequirements}>Sin prerrequisitos ni correquisitos.</p>
+        <p className={`${styles.noRequirements} sm-requisite`}>Sin prerrequisitos ni correquisitos.</p>
       )}
 
       {preservedShortfall ? (
@@ -265,7 +266,7 @@ function CourseCard({
       ) : null}
 
       <div
-        className={styles.actions}
+        className={`${styles.actions} sm-actions`}
         role="group"
         aria-label={`Trayectoria para ${course?.name ?? versionCourse.academicCode}`}
       >
@@ -326,12 +327,12 @@ function GroupingSection({
   const contentId = useId();
 
   return (
-    <section data-grouping={grouping.id} className={styles.grouping} aria-labelledby={`grouping-${grouping.id}`}>
+    <section data-grouping={grouping.id} className={`${styles.grouping} sm-grouping`} aria-labelledby={`grouping-${grouping.id}`}>
       <h4 id={`grouping-${grouping.id}`} className={styles.groupingHeading}>
         <button type="button" className={styles.groupingToggle}
           aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>
-          <span className={styles.groupingName}>{grouping.name}</span>
-          <span className={styles.componentCredits}>{grouping.requiredCredits} créditos requeridos</span>
+          <span className={`${styles.groupingName} sm-grouping-name`}>{grouping.name}</span>
+          <span className={`${styles.componentCredits} sm-required`}>{grouping.requiredCredits} créditos requeridos</span>
           <CollapseChevron />
         </button>
       </h4>
@@ -343,7 +344,7 @@ function GroupingSection({
           {[excess, fullNote].filter(Boolean).join(" · ")}
         </p>
       ) : null}
-      <div id={contentId} className={styles.courseGrid} hidden={!expanded}>
+      <div id={contentId} className={`${styles.courseGrid} sm-course-grid`} hidden={!expanded}>
         {versionCourses.map((versionCourse) => (
           <CourseCard
             key={versionCourse.id}
@@ -381,20 +382,20 @@ function ComponentSection({
   const contentId = `component-content-${component.id}`;
 
   return (
-    <section data-component={component.id} className={styles.component} aria-labelledby={`component-${component.id}`}>
+    <section data-component={component.id} className={`${styles.component} sm-component`} aria-labelledby={`component-${component.id}`}>
       {/* El encabezado ENTERO es el control: un objetivo amplio y predecible.
           Como es un `<button>` real, el teclado y los lectores de pantalla
           funcionan sin añadir manejadores propios. */}
       <h3 id={`component-${component.id}`} className={styles.componentTitle}>
         <button
         type="button"
-        className={styles.componentHeading}
+        className={`${styles.componentHeading} sm-component-heading`}
         onClick={() => setExpanded((current) => !current)}
         aria-expanded={expanded}
         aria-controls={contentId}
       >
-        <span className={styles.componentName}>{component.name}</span>
-        <span className={styles.componentCredits}>
+        <span className={`${styles.componentName} sm-component-name`}>{component.name}</span>
+        <span className={`${styles.componentCredits} sm-required`}>
           {component.requiredCredits} créditos requeridos
         </span>
         <CollapseChevron />
@@ -603,7 +604,8 @@ function FreeChoiceEntries() {
 }
 
 function ProgramCurriculumView({ playing, onToggleMotion }: { playing: boolean; onToggleMotion: () => void }) {
-  const { fullView, planScale } = useDisplayMode();
+  const { fullView, planScale, toggle } = useDisplayMode();
+  const [mobileProgressOpen, setMobileProgressOpen] = useState(false);
   const { trajectory, states, markCourse, evaluationContext, freeChoiceEntries } = useTrajectory();
 
   /* El total del plan incluye la estimación de Libre Elección: los 140 y 146
@@ -630,44 +632,56 @@ function ProgramCurriculumView({ playing, onToggleMotion }: { playing: boolean; 
   const inProgressCredits = plan.projectedSatisfiedCredits - plan.satisfiedCredits;
   const programName = snapshot.academicProgram.name;
   const campus = programName.match(/\s*\(([^)]+)\)$/);
+  const programTitle = campus ? programName.slice(0, campus.index) : programName;
+  const markStart = programTitle.lastIndexOf(" ") + 1;
 
   return (
-    <main data-program={data.id} className={`${styles.page} ${editorial.scope}`} data-full-view={fullView} style={fullView ? { zoom: planScale } : undefined}>
-      <header className={styles.hero}>
-        <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>{snapshot.university.name}</p>
-          <h1 className={editorial.title}>{campus ? programName.slice(0, campus.index) : programName}
-            {campus && <span className={styles.campus}>{campus[1]}</span>}
-          </h1>
-          <p className={styles.planName}>
-            {snapshot.planVersion.name} ·{" "}
-            {planVersionStatus(
-              snapshot.planVersion.provenance,
-              snapshot.planVersion.lifecycle,
-            )}
-          </p>
-          <section className={styles.progressCard} aria-labelledby="progress-title">
-            <h2 id="progress-title">Progreso académico</h2>
-            <ProgressBar
-              completedCredits={plan.satisfiedCredits}
-              requiredCredits={plan.requiredCredits}
-              completedRatio={plan.requiredCredits > 0 ? plan.satisfiedCredits / plan.requiredCredits : 0}
-              inProgressCredits={inProgressCredits}
-              projection={projection}
-              counts={counts}
-            />
-            {unmodeledNote ? (
-              <p className={styles.unmodeledCreditsNote}>
-                {unmodeledNote.text}
-              </p>
-            ) : null}
+    <main data-program={data.id} className={`${styles.page} ${editorial.scope} sm-plan`} data-full-view={fullView} style={fullView ? { zoom: planScale } : undefined}>
+      <header className={`${styles.hero} sm-hero`}>
+        <div className={`${styles.heroCopy} sm-hero-copy`}>
+          <div className="sm-hero-intro">
+            <p className={styles.eyebrow}>{snapshot.university.name}</p>
+            <h1 className={editorial.title}>
+              {programTitle.slice(0, markStart)}<span className="sm-hero-mark">{programTitle.slice(markStart)}</span>
+              {campus && <span className={styles.campus}>{campus[1]}</span>}
+            </h1>
+            <p className={styles.planName}>
+              {snapshot.planVersion.name} ·{" "}
+              {planVersionStatus(
+                snapshot.planVersion.provenance,
+                snapshot.planVersion.lifecycle,
+              )}
+            </p>
+          </div>
+          <section className={`${styles.progressCard} sm-plan-progress`} aria-labelledby="progress-title" data-expanded={mobileProgressOpen}>
+            <div className="sm-plan-tools" hidden>
+              <button type="button" aria-controls="plan-progress-details" aria-expanded={mobileProgressOpen}
+                onClick={() => setMobileProgressOpen((current) => !current)}>Detalles del progreso</button>
+              <button type="button" onClick={toggle}>Vista completa</button>
+            </div>
+            <div className="sm-progress-details" id="plan-progress-details">
+              <h2 id="progress-title">Progreso académico</h2>
+              <ProgressBar
+                completedCredits={plan.satisfiedCredits}
+                requiredCredits={plan.requiredCredits}
+                completedRatio={plan.requiredCredits > 0 ? plan.satisfiedCredits / plan.requiredCredits : 0}
+                inProgressCredits={inProgressCredits}
+                projection={projection}
+                counts={counts}
+              />
+              {unmodeledNote ? (
+                <p className={styles.unmodeledCreditsNote}>
+                  {unmodeledNote.text}
+                </p>
+              ) : null}
+            </div>
           </section>
         </div>
         <SideraSpatial completed={plan.satisfiedCredits} inProgress={inProgressCredits} total={plan.requiredCredits}
           playing={playing} onToggle={onToggleMotion} />
       </header>
 
-      <section className={styles.curriculumTree} aria-labelledby="plan-components-title">
+      <section className={`${styles.curriculumTree} sm-plan-body`} aria-labelledby="plan-components-title">
         <h2 id="plan-components-title" className={styles.contentTitle}>Componentes del plan</h2>
         {snapshot.components.map((component) => (
           <ComponentSection
