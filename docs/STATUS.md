@@ -1,5 +1,9 @@
 # Estado de Sidera
 
+**Adaptación móvil** (`feat/editorial-mobile-ui`, base `26ab397`). Diseño aprobado por el propietario. El PR #27 dejó la unificación editorial en `main`. La capa móvil aporta progreso junto al logotipo, navegación inferior y Vista Plan con cabecera panorámica compacta y tarjetas con figura lateral. Mapa y Trayectoria conservan sus datos y trazados, abren la ficha por separado del foco y comparten el desplazamiento nativo de página y la cámara de Vista completa.
+
+Validación: demo del ZIP, 385 pruebas, lint, tipos y build web. Chromium aislado revisó las tres vistas en los dos programas a 360, 375, 390, 430 y 768 px, orientación horizontal y escritorio. Se verificaron la búsqueda, la ficha, el retorno arriba, el scroll vertical y el pan y pinch de ambos grafos, incluido pan a 3×. Vista previa con recarga automática en http://localhost:3108/. El propietario gestiona el PR y la integración. Queda pendiente medir el rendimiento en el dispositivo físico de referencia.
+
 **Unificación editorial** (`feat/editorial-ui-unification`, base `150935d`). Diseño final aprobado por el propietario. Las tres vistas comparten navegación y progreso persistente al desplazar. Mapa y Trayectoria comparten un inspector horizontal con una figura interactiva por selección y animan los prerrequisitos directos en foco. Trayectoria usa medallones mates de 66 px con el área táctil original y sin etiquetas de nivel. Vista Plan conserva las 105 figuras y el carrusel de seis formas.
 
 Validación de cierre: 384 pruebas de Vitest, lint, tipos, build de web y revisión del diff. Chromium aislado verificó ambos programas, el progreso y el inspector, los gestos de cámara en ambos grafos en móvil emulado y la alineación de las conexiones con los medallones reducidos en escritorio y con zoom móvil. Vista previa local en http://localhost:3108/. El propietario gestiona el PR y la integración.

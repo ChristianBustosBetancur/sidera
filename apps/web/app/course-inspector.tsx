@@ -1,7 +1,8 @@
 import type { VersionCourse } from "@sidera/curriculum-domain";
 import { deriveVersionCourseState, type DerivedCourseState } from "@sidera/curriculum-engine";
-import type { Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import type { CourseEdge } from "../lib/curriculum-graph";
+import { useDisplayMode } from "../lib/display-mode";
 import type { AcademicProgramData } from "../lib/programs";
 import { useTrajectory } from "../lib/trajectory";
 import { CourseFigure } from "./course-objects/course-figure";
@@ -19,6 +20,51 @@ export function revealCourseInspector(panel: HTMLElement | null) {
   const chrome = document.querySelector("[data-sticky-chrome]")?.getBoundingClientRect().height ?? 0;
   window.scrollBy(0, panel.getBoundingClientRect().top - chrome - 8);
   panel.focus({ preventScroll: true });
+}
+
+export function MobileGraphSelection({ name, code, onClear, children }: {
+  name: string;
+  code: string;
+  onClear: () => void;
+  children: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const { fullView, toggle } = useDisplayMode();
+  const bar = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open || fullView) return;
+    const frame = requestAnimationFrame(() => {
+      const inspector = panel.current?.querySelector<HTMLElement>("section[tabindex='-1']");
+      const strip = bar.current;
+      if (!inspector || !strip) return;
+      const header = document.querySelector("[data-sticky-chrome]")?.getBoundingClientRect().height ?? 0;
+      const tools = strip.previousElementSibling?.getBoundingClientRect().height ?? 0;
+      window.scrollBy({ top: inspector.getBoundingClientRect().top - header - tools - strip.offsetHeight, behavior: "instant" });
+      inspector.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, fullView]);
+
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  };
+
+  return <>
+    <div ref={bar} className="sm-selection">
+      <div><strong>{name}</strong><small>{code}</small></div>
+      <button type="button" ref={trigger} aria-expanded={open && !fullView} onClick={() => {
+        if (open && !fullView) { close(); return; }
+        if (fullView) toggle();
+        setOpen(true);
+      }}>Ver ficha</button>
+      <button type="button" aria-label="Limpiar selección" onClick={onClear}>×</button>
+    </div>
+    {open && !fullView && <div ref={panel}>{children(close)}</div>}
+  </>;
 }
 
 export function CourseInspector({
@@ -52,11 +98,11 @@ export function CourseInspector({
   const mark = state === "COMPLETED" || state === "IN_PROGRESS" ? state : "UNMARKED";
 
   return (
-    <section className={styles.inspector} aria-labelledby={titleId} tabIndex={-1} ref={panelRef}>
-      <div className={styles.figure}>
+    <section className={`${styles.inspector} sm-inspector`} aria-labelledby={titleId} tabIndex={-1} ref={panelRef}>
+      <div className={`${styles.figure} sm-inspector-figure`}>
         <CourseFigure code={course.academicCode} />
       </div>
-      <header className={styles.heading}>
+      <header className={`${styles.heading} sm-inspector-info`}>
         <p className={styles.code}>{course.academicCode}</p>
         <h2 id={titleId}>{name}</h2>
         <p>{course.credits} créditos · {grouping?.completionRequirement ? "Modalidad de grado" : course.mandatory ? "Obligatoria" : "Electiva"}</p>
@@ -66,7 +112,7 @@ export function CourseInspector({
       <button type="button" className={styles.close} onClick={onClose} aria-label="Cerrar ficha">
         <span aria-hidden="true">×</span>
       </button>
-      <div className={styles.relations}>
+      <div className={`${styles.relations} sm-inspector-links`}>
         <section>
           <h3>Requisitos y correquisitos</h3>
           {requirements.length ? (

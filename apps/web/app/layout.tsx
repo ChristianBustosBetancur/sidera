@@ -4,6 +4,7 @@ import { TrajectoryProvider } from "../lib/trajectory";
 import { DisplayModeProvider } from "../lib/display-mode";
 import { AppShell } from "./app-shell";
 import "./globals.css";
+import "./mobile-layout.css";
 import styles from "./layout.module.css";
 
 export const metadata: Metadata = {
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           </DisplayModeProvider>
         </TrajectoryProvider>
         {process.env.VERCEL_ENV !== "production" ? (
-          <aside className={styles.previewBadge}>
+          <aside className={`${styles.previewBadge} sm-preview-badge`}>
             <span aria-hidden="true">🚧</span> Sidera Preview · En desarrollo
           </aside>
         ) : null}

@@ -62,16 +62,16 @@ export function SideraSpatial({ completed, inProgress, total, playing, onToggle 
     const mode = modes[(position + slideCount) % slideCount];
     if (mode) engine.current?.update({ mode });
   };
-  return <figure className={styles.scene} aria-label="Escultura del progreso académico">
+  return <figure className={`${styles.scene} sm-hero-figure`} aria-label="Escultura del progreso académico">
     {!unavailable && <canvas ref={canvas} className={styles.canvas} tabIndex={ready ? 0 : -1} role="img"
       aria-label="Progreso en bloques tridimensionales" aria-describedby={instructionsId} />}
-    <figcaption className={styles.caption}>
-      <div className={styles.legend} aria-label="Estados del progreso">
+    <figcaption className={`${styles.caption} sm-hero-caption`}>
+      <div className={`${styles.legend} sm-hero-key`} aria-label="Estados del progreso">
         <span data-state="completed">Completados</span>
         <span data-state="in-progress">En curso</span>
         <span data-state="pending">Pendientes</span>
       </div>
-      <div className={styles.toolbar}>
+      <div className={`${styles.toolbar} sm-carousel`}>
         {!unavailable && <div className={styles.carousel} role="group" aria-label="Esculturas del progreso">
           <button type="button" className={styles.arrow} aria-label="Escultura anterior"
             disabled={!ready} onClick={() => choose(index - 1)}>‹</button>
@@ -83,7 +83,8 @@ export function SideraSpatial({ completed, inProgress, total, playing, onToggle 
           <button type="button" className={styles.arrow} aria-label="Escultura siguiente"
             disabled={!ready} onClick={() => choose(index + 1)}>›</button>
         </div>}
-        <button type="button" className={styles.motion} disabled={reducedMotion}
+        <button type="button" className={`${styles.motion} sm-motion`} disabled={reducedMotion}
+          aria-label={reducedMotion ? "Movimiento reducido" : playing ? "Pausar animaciones" : "Reanudar animaciones"}
           onClick={onToggle}>{reducedMotion ? "Movimiento reducido" : playing ? "Pausar animaciones" : "Reanudar animaciones"}</button>
       </div>
       {!unavailable && <p id={instructionsId} className={styles.hint}>Arrastra o usa las flechas para rotar.</p>}

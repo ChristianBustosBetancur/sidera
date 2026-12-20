@@ -12,6 +12,7 @@ describe("graph camera", () => {
     expect(tree.camera.scale).toBeCloseTo(400 / 1472);
     expect(tree.camera.x).toBeCloseTo((400 - 2000 * tree.camera.scale) / 2);
     expect(frameCamera(bounds, false, "all-columns", 16).camera.scale).toBe(1);
+    expect(frameCamera(bounds, false, "all-columns", 16, .85).camera.scale).toBe(.85);
   });
   it("clamps scale and pan to bounds, centers narrow content", () => {
     expect(constrainCamera({ x: 500, y: -99999, scale: 99 }, bounds)).toEqual({ scale: 3, x: 0, y: -11400 });
@@ -53,6 +54,15 @@ describe("graph camera", () => {
     const gesture = new CameraGesture(); gesture.down(1, { x: 0, y: 0 }, camera); gesture.down(2, { x: 0, y: 0 }, camera);
     expect(gesture.move(2, { x: 0, y: 0 }, camera, bounds)).toBe(camera);
     gesture.clear(); expect(gesture.suppressClick).toBe(false);
+  });
+  it("leaves one-finger vertical movement to the page without dropping pinch", () => {
+    const gesture = new CameraGesture();
+    gesture.down(1, { x: 100, y: 100 }, camera);
+    expect(gesture.move(1, { x: 100, y: 155 }, camera, bounds, true)).toBe(camera);
+    const panned = gesture.move(1, { x: 120, y: 155 }, camera, bounds, true);
+    expect(panned).toEqual({ ...camera, x: -380 });
+    gesture.down(2, { x: 220, y: 155 }, panned);
+    expect(gesture.move(2, { x: 320, y: 155 }, panned, bounds, true).scale).toBe(2);
   });
   it("reveals search results within the camera without changing layout", () => {
     const result = revealInCamera(camera, { x: 1200, y: 2000, width: 100, height: 80 }, bounds);

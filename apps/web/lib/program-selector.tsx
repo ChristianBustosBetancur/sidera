@@ -15,8 +15,8 @@ export function ProgramSelector() {
   // tenga requisitos externos ni nota: es el único sitio desde donde se
   // recuperan las confirmaciones, y debe estar en los dos programas.
   const planNotes = external.length > 0 || program.id === "mathematics" || records.dual;
-  return <div className={styles.controls}>
-    <label className={styles.selector}>Programa académico
+  return <div className={`${styles.controls} sm-program-controls`}>
+    <label className={`${styles.selector} sm-program`}><span>Programa académico</span>
       <select value={program.id} disabled={!ready} onChange={event => setProgram(event.target.value)}>
         {programs.map(program => <option key={program.id} value={program.id}>{program.label}</option>)}
       </select>
@@ -29,7 +29,7 @@ export function ProgramSelector() {
       title={simulated
         ? `Simulando ${program.label} como segunda carrera. Seguimiento conjunto de las asignaturas compartidas; es seguimiento personal, no homologación oficial.`
         : "Seguimiento conjunto de las asignaturas compartidas. Es seguimiento personal, no homologación oficial."}
-      className={styles.dualSwitch} disabled={!ready} onClick={toggleDual}>
+      className={`${styles.dualSwitch} sm-dual`} disabled={!ready} onClick={toggleDual}>
       <span className={styles.dualMark} aria-hidden="true" />
       {records.dual ? "Doble Titulación · Vinculada" : "Doble Titulación"}
     </button>

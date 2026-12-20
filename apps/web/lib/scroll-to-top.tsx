@@ -16,7 +16,8 @@ export function ScrollToTop() {
       const threshold = Math.min(window.innerHeight, available * 0.8);
       if (window.scrollY === 0) returning.current = false;
       // Keep the focused control mounted until a smooth return finishes.
-      setVisible(mobile.matches && available >= 320 && (returning.current || window.scrollY >= threshold));
+      const compact = window.matchMedia("(max-width: 900px)").matches;
+      setVisible(mobile.matches && available >= (compact ? 160 : 320) && (returning.current || window.scrollY >= threshold));
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -35,7 +36,7 @@ export function ScrollToTop() {
   return (
     <button
       type="button"
-      className={styles.button}
+      className={`${styles.button} sm-return-top`}
       hidden={!visible}
       aria-label="Volver arriba"
       title="Volver arriba"
